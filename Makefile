@@ -3,7 +3,7 @@ DOTFILES := $(CURDIR)
 PRIVATE ?= $(abspath $(DOTFILES)/../dotfiles-private)
 UNAME := $(shell uname -s)
 
-.PHONY: init osx linux update universal-dots zshrc repo-config osx-dots agents private agent-sync agent-workspace claude tpm homebrew apt-packages backup bootstrap karabiner
+.PHONY: init osx linux update universal-dots zshrc repo-config osx-dots ssh-config agents private agent-sync agent-workspace claude tpm homebrew apt-packages backup bootstrap karabiner
 
 # Bootstrap: ensure stow is installed before anything else
 bootstrap:
@@ -96,10 +96,28 @@ init:
 	@exit 1
 endif
 
-osx: zshrc universal-dots repo-config private agents osx-dots karabiner tpm claude agent-workspace agent-sync
+osx: zshrc universal-dots repo-config private agents osx-dots ssh-config karabiner tpm claude agent-workspace agent-sync
 
 osx-dots:
 	stow --restow --no-folding --ignore ".DS_Store" --target="$(HOME)" --dir="$(DOTFILES)" osx
+
+# ~/.ssh/config belongs to the machine (host aliases differ per machine), so
+# the repo ships only ~/.ssh/config.d/*.conf and this target makes the
+# machine's file include them on its first line: ssh keeps the first value it
+# reads, so an Include placed after a Host block, or one macOS's crypto.conf
+# beats, would lose.
+SSH_INCLUDE := Include ~/.ssh/config.d/*.conf
+ssh-config:
+	@c="$(HOME)/.ssh/config"; \
+	if [ "$$(head -n1 "$$c" 2>/dev/null)" = "$(SSH_INCLUDE)" ]; then :; \
+	elif grep -qxF '$(SSH_INCLUDE)' "$$c" 2>/dev/null; then \
+		echo "ssh-config: $$c includes config.d but not on line 1; move it to the top."; \
+	else \
+		mkdir -p -m 700 "$(HOME)/.ssh"; tmp="$$c.new.$$$$"; \
+		{ echo '$(SSH_INCLUDE)'; echo; if [ -f "$$c" ]; then cat "$$c"; fi; } > "$$tmp" && \
+		chmod 600 "$$tmp" && mv -f "$$tmp" "$$c" && \
+		echo "ssh-config: added '$(SSH_INCLUDE)' to the top of $$c."; \
+	fi
 
 linux: zshrc universal-dots repo-config private agents tpm claude agent-workspace agent-sync
 
