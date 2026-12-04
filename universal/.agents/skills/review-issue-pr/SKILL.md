@@ -49,7 +49,8 @@ Do not assume the GitHub patch is complete when a corresponding worktree exists.
 ## Choose the depth
 
 Count the changed lines of the committed diff (`git diff --shortstat <base>...<head>`), leaving out
-lockfiles, snapshots and generated files.
+test files, lockfiles, snapshots and generated files. Tests do not raise the depth: the risk sits in
+the code they test, and the review still reads them.
 
 - **Inline** when the change is small and low risk: about 200 changed lines or fewer, and nothing
   that touches money, billing, auth, secrets, data migrations, or code that deletes data. Review
