@@ -6,6 +6,7 @@ Format: `YYYY-MM-DD — short description`. Group related changes under one date
 
 ## 2026-12-04
 
+- **Review depth leaves out test files.** `review-issue-pr` counts changed lines without tests when choosing inline or the `review-pr` workflow, so a small change with a large test suite stays inline.
 - **Review pipeline.** The checks a review applies move word for word out of `review-issue-pr` into a new `review-rubric` skill, so inline reviews, the new agents and Codex read them from one file. `review-issue-pr` gains a depth step: a change of about 200 lines or fewer that touches no money, auth, secrets, migrations or deletes is reviewed inline; anything else runs the new saved workflow `review-pr` (`universal/.claude/workflows/`), which gives each area of the change to a read-only `reviewer` agent, each finding to a `refuter` that tries to disprove it, and keeps what holds, ranked. The calling session writes a stage log to `~/agents/reviews/`. Codex always reviews inline. New agent definitions in `universal/.claude/agents/`: `reviewer` and `refuter` (read-only, `review-rubric` preloaded) and `worker` (no `Agent`). `skill-gate` lets an agent type that preloads skills skip the "name the repo's skills" check. New `tests/review-pr-workflow.sh`; `tests/skill-gate.sh` covers the new rule.
 
 ## 2026-12-03
