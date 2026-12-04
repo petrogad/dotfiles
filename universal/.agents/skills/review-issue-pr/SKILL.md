@@ -67,8 +67,13 @@ lockfiles, snapshots and generated files.
     every changed file in exactly one group. A change that hangs together is one group.
 
   It runs one `reviewer` agent per area and one `refuter` per finding, and returns the findings
-  that held, ranked, the ones that were refuted, and counts per stage. The reviewers cannot run
-  commands, so the next section's validation and instruction checks are still yours.
+  that held (`kept`, ranked), the ones that were refuted, and counts per stage. The reviewers cannot
+  run commands, so the next section's validation and instruction checks are still yours. Before
+  you report, handle what did not finish:
+  - an area in `stages.review.failed_areas` got no review: review it inline, or rerun the workflow
+    with only that area;
+  - a finding in `unjudged` had no refuter verdict: check it yourself against the rubric;
+  - each area's `not_checked` goes into your `Not checked:` line unless you then checked it.
 - **Codex** has no Workflow tool: review inline at any size.
 - If the user asks for either path, take it; that overrides the size rule.
 
@@ -140,6 +145,8 @@ value, after the report: the workflow cannot write files. A second run on the sa
 | Review | <n> reviewers: <area names> | <n> | | |
 | Refute | <n> refuters | | <n> | <n> |
 | Verdict | none (script) | | <kept> | |
+
+Failed areas: <names, and how you covered them, or none>. Unjudged: <titles, and your call, or none>.
 
 Findings (number as in the report; state open / addressed / withdrawn):
 1. <title> (`file:line`): open

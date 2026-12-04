@@ -99,6 +99,7 @@ const results = await pipeline(
     log(`${area.name}: ${review.findings.length} finding(s)`)
     return parallel(review.findings.map((f, i) => () =>
       agent(refutePrompt(f, area), { agentType: 'refuter', schema: VERDICT, label: `refute:${area.name}:${i + 1}`, phase: 'Refute' })
+        .catch(() => null) // a throw (e.g. the budget ceiling) leaves the finding unjudged, not lost
         .then((v) => ({ ...f, area: area.name, verdict: v }))))
   },
 )

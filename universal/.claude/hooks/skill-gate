@@ -108,8 +108,9 @@ def preloads_skills(agent_type, cwd):
         if not os.path.isdir(base):
             continue
         for fn in sorted(os.listdir(base)):
-            if fn.endswith(".md"):
-                front = frontmatter(os.path.join(base, fn))
+            path = os.path.join(base, fn)
+            if fn.endswith(".md") and os.path.isfile(path):  # a stow link left dangling is skipped
+                front = frontmatter(path)
                 if front.get("name", fn[:-3]) == agent_type:
                     return bool(front.get("skills"))
     return False

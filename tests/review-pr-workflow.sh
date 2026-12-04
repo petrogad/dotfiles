@@ -29,6 +29,7 @@ const agent = async (prompt, opts) => {
     return { findings: [finding('should one', 'should'), finding('upgraded', 'nice')], not_checked: 'tests' }
   }
   const title = prompt.match(/Title: (.*)/)[1]
+  if (title === 'refuter dies') throw new Error('budget ceiling')
   if (title === 'false alarm') return { holds: false, reason: 'guarded', correction: '', severity: 'must' }
   return { holds: true, reason: 'ok', correction: '', severity: title === 'upgraded' ? 'must' : title.split(' ')[0] }
 }
@@ -43,6 +44,10 @@ const throws = async (a) => { try { await run(a, agent, pipeline, parallel, quie
   check('zero areas throws', await throws({ ...base, areas: [] }))
   check('six areas throws', await throws({ ...base, areas: Array.from({ length: 6 }, (_, i) => ({ name: `a${i}`, files: ['x'] })) }))
   check('area without files throws', await throws({ ...base, areas: [{ name: 'a', files: [] }] }))
+
+  const t = await run({ ...base, areas: [{ name: 'dies', files: ['d'] }] }, async (p, o) =>
+    o.agentType === 'reviewer' ? { findings: [finding('refuter dies', 'must')], not_checked: '' } : agent(p, o), pipeline, parallel, quiet, quiet)
+  check('a throwing refuter leaves its finding unjudged', t.unjudged.length === 1 && t.kept.length === 0 && t.stages.refute.no_verdict === 1)
 
   const r = await run({ ...base, areas: [{ name: 'hooks', files: ['h'] }, { name: 'skills', files: ['s'] }, { name: 'broken', files: ['b'] }] },
     agent, pipeline, parallel, quiet, quiet)
