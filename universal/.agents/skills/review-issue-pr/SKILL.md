@@ -1,6 +1,6 @@
 ---
 name: review-issue-pr
-description: Review the implementation of a GitHub issue from the current repository by resolving its linked pull request and corresponding local worktree, inspecting the full change and surrounding code, running relevant validation, and drafting prioritized, plain-English feedback for the issue and implementor. Use when the user supplies an issue number or a pull request number and asks to review, assess, audit, or give feedback on its implementation or associated PR, especially when the implementation is checked out in another git worktree.
+description: Review the implementation of a GitHub issue from the current repository by resolving its linked pull request and corresponding local worktree, inspecting the full change and surrounding code, running relevant validation, and drafting prioritized, plain-English feedback for the issue and implementor. Small, low-risk changes are reviewed inline; larger or risky ones go through the review-pr workflow (reviewer and refuter agents). Use when the user supplies an issue number or a pull request number and asks to review, assess, audit, or give feedback on its implementation or associated PR, especially when the implementation is checked out in another git worktree.
 argument-hint: '<issue-number> | --pr <pr-number> [--post]'
 ---
 
@@ -46,27 +46,40 @@ From the selected worktree, inspect:
 
 Do not assume the GitHub patch is complete when a corresponding worktree exists. Do not treat generated files, dependency locks, or snapshots as sufficient evidence without reviewing their source change.
 
-## Review thoroughly
+## Choose the depth
 
-1. Build a requirement checklist from the issue.
-2. Map each requirement to implementation and tests, recording missing or partial coverage.
-3. Read every changed file, then inspect surrounding callers, interfaces, schemas, migrations, configuration, and tests needed to evaluate behavior.
-4. Check correctness, regressions, error paths, boundary cases, compatibility, security, concurrency, performance, observability, and maintainability as relevant to the change.
-   - **Judge scale against the expected load.** Find it in the repo (README, deploy config): one person running a script, or many users and processes at once. State the load you assumed. At real load, look for what only breaks under concurrency or volume: check-then-write races, the same work done by every process, a query per item, memory or lists that only grow, per-process state that must be shared.
-   - **A `shortcut:` comment is a decision, not a finding.** Code marked `shortcut: <the limit>, <when to upgrade>` (the convention in `AGENTS.md`) accepted that limit on purpose. Report it only when the expected load already crosses the limit it names, or when the comment names no limit.
-   - **A change can break code it does not touch.** When a signature, return value or behavior changes, grep every caller, including calls made through an object (`deps.x.y(...)`).
-   - **Lean: every extra line must be read, tested and fixed later.** Report code that should not exist or should be smaller: dead code and unused options; a helper the repo already has (name the path); the standard library or platform doing the same job; a new dependency for a few lines; an abstraction with one implementation; near-copies that must change together. Never ask for a split by line count.
-5. Look for scope drift: behavior added without an issue requirement and requirements left unimplemented.
-6. Run the narrowest relevant tests, linters, type checks, or build steps documented by the repository. Expand validation when risk warrants it. Do not claim a check passed unless it was run successfully.
-7. Check repository instructions such as `AGENTS.md` and `CLAUDE.md` and apply them to the worktree under review.
+Count the changed lines of the committed diff (`git diff --shortstat <base>...<head>`), leaving out
+lockfiles, snapshots and generated files.
 
-Prioritize concrete defects over stylistic preferences. A finding must describe an observable failure, regression, security risk, or meaningful maintenance hazard. Include the triggering conditions and why the existing code or tests do not prevent it.
+- **Inline** when the change is small and low risk: about 200 changed lines or fewer, and nothing
+  that touches money, billing, auth, secrets, data migrations, or code that deletes data. Review
+  it yourself (next section).
+- **Workflow** otherwise, in Claude Code: run the saved `review-pr` workflow with the PR number.
+  This sentence is your opt-in to the Workflow tool; tell the user in one line which path you took
+  and why. Call `Workflow({name: "review-pr", args})` with these `args`:
+  - `repo` (`owner/name`), `pr` (number), `head` (the head SHA), and `worktree` (absolute path of
+    the reviewed worktree, or the current checkout when there is none);
+  - `diffFile`: the committed diff saved to a temporary file (your scratchpad if you have one) with
+    `git diff <base>...<head> > <file>`;
+  - `context`: the requirement checklist from the issue, or the PR description when it closes no
+    issue, in a few lines;
+  - `areas`: 1 to 5 groups of changed files that belong together, `[{name, files: [...]}]`, with
+    every changed file in exactly one group. A change that hangs together is one group.
 
-## Check before you report
+  It runs one `reviewer` agent per area and one `refuter` per finding, and returns the findings
+  that held, ranked, the ones that were refuted, and counts per stage. The reviewers cannot run
+  commands, so the next section's validation and instruction checks are still yours.
+- **Codex** has no Workflow tool: review inline at any size.
+- If the user asks for either path, take it; that overrides the size rule.
 
-- **No case, no finding.** Every finding names a concrete case: this input or situation leads to this wrong result. Drop style taste, "consider", and vague worries.
-- **Re-read the lines and confirm it.** The caller exists, the value can really be empty, the code really is unused. Say for each finding whether you ran it, read it, or inferred it.
-- **Propose the smallest fix that works.** Prefer a fix that deletes code. Never propose layers, frameworks or config the problem does not need.
+## Review
+
+Load the `review-rubric` skill and apply it to the change: it holds every check and the bar a
+finding must clear. On the workflow path, the returned findings have already been through it;
+re-read any you are unsure of before reporting them. Then, on either path:
+
+1. Run the narrowest relevant tests, linters, type checks, or build steps documented by the repository. Expand validation when risk warrants it. Do not claim a check passed unless it was run successfully.
+2. Check repository instructions such as `AGENTS.md` and `CLAUDE.md` and apply them to the worktree under review.
 
 ## Produce the review
 
@@ -107,7 +120,33 @@ If there are no findings, say so explicitly, but still report residual risks and
 
 ## Keeping the review
 
-A one-pass review stays in the response. When it is long or will take more than one pass
+A workflow review always keeps a stage log at `$AGENT_WORK_DIR/reviews/<repo>-pr-<n>-review.md`
+(`<repo>` without the owner), in the format below. Write it yourself from the workflow's return
+value, after the report: the workflow cannot write files. A second run on the same PR adds a new
+`## Run` section on top and keeps the old ones.
+
+```markdown
+# <repo> PR <n> review: <PR title>
+
+**Type:** review
+**Status:** in-progress
+**PR:** <url>
+**Last verified:** <head SHA>
+
+## Run <YYYY-MM-DD>, <head SHA short>, workflow path
+
+| Stage | Agents | Raised | Held | Refuted |
+|---|---|---|---|---|
+| Review | <n> reviewers: <area names> | <n> | | |
+| Refute | <n> refuters | | <n> | <n> |
+| Verdict | none (script) | | <kept> | |
+
+Findings (number as in the report; state open / addressed / withdrawn):
+1. <title> (`file:line`): open
+Refuted: <title>: <the refuter's reason, one line>
+```
+
+An inline review stays in the response. When it is long or will take more than one pass
 (the author pushes fixes and you review again), also keep it under `$AGENT_WORK_DIR/reviews/`
 following the `agent-docs` skill: `<KEY-or-PR>-<topic>-review.md`, `**Type:** review`, the
 reviewed SHA in `**Last verified:**`, and each finding's state (open / addressed / withdrawn)

@@ -1,6 +1,6 @@
 # Claude Code dotfiles
 
-Stowed bits of `~/.claude/`: the hook scripts below and the status line. `make claude` (run by `make osx` / `make linux`)
+Stowed bits of `~/.claude/`: the hook scripts below, the agent definitions and saved workflow at the end, and the status line. `make claude` (run by `make osx` / `make linux`)
 registers them in `~/.claude/settings.json`. That file is never stowed because it holds
 per-machine state such as `enabledPlugins`, so the target merges its entries in with
 `extra/claude/merge-hooks.jq` and leaves every other hook alone. It is idempotent, keeps the
@@ -39,7 +39,9 @@ loaded `token-economy` and `agent-docs` (by the Skill tool, a slash command or a
 `SKILL.md`). In a repo with its own skills (`.agents/skills`, `.claude/skills`, or the primary
 worktree's when the session sits at a `clone-for-wt` root), a worker brief that names none of
 them, and doesn't say `Skills: none apply`, is refused with the list of the repo's skills. Forks and
-read-only lookup agents (Explore, web-fetch, the codebase-memory agents) skip the brief check. A
+read-only lookup agents (Explore, web-fetch, the codebase-memory agents) skip the brief check, and
+so does an agent type whose definition preloads skills (`skills:` in its frontmatter, looked up in
+the repo's `.claude/agents` and then `~/.claude/agents`), such as `reviewer`. A
 refusal is a deny with a reason, so the agent fixes it and re-issues the call; a hook error is
 reported and the call goes through. Self-check: `bash tests/skill-gate.sh`.
 
@@ -146,3 +148,21 @@ red to `/clear` and `/pickup`. It reads `context_window` from the status JSON, f
 last usage entry in the transcript. On `main` or `master` the branch shows as a red `⚠`, since work
 belongs on a branch of its own. `make claude` sets `statusLine` in `settings.json` to run it. It
 needs `jq`, and a Nerd Font in the terminal for the folder, branch and model glyphs.
+
+## `agents/` and `workflows/`: the review pipeline
+
+Skills hold the method (shared with Codex), agent definitions hold the settings, a workflow script
+holds the order. `make` stows each file into `~/.claude/agents/` and `~/.claude/workflows/`. A
+session only sees agent files that existed when it started (or a few minutes later), so test a new
+one from a fresh session.
+
+- `agents/reviewer.md` and `agents/refuter.md`: read-only (Read, Grep, Glob and the codebase-memory
+  lookups; no Bash, Edit, Write or Agent), `model: opus`, and the `review-rubric` skill preloaded.
+  The reviewer finds; the refuter gets one finding and tries to disprove it.
+- `agents/worker.md`: everything except `Agent`. No `isolation: worktree`: Claude Code's own
+  worktree skips `setup-worktree.sh` and its port block, so the brief names the worktree instead.
+- `workflows/review-pr.js`: run by `review-issue-pr` for a PR over about 200 changed lines or one
+  that touches money, auth, secrets, migrations or deletes. Review (one reviewer per area, up to 5)
+  → Refute (one refuter per finding) → Verdict (plain code: keep what holds, rank by severity). It
+  returns per-stage counts; the calling session writes the stage log to `~/agents/reviews/`.
+  Self-check: `bash tests/review-pr-workflow.sh`.

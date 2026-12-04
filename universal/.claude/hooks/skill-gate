@@ -10,7 +10,8 @@ instructions already tell them to, at the moment it matters.
    its stack skill lost rounds to known friction (one repo's local-stack skill, three times).
 
 Either refusal is a deny with a reason the agent reads; it loads the skill or fixes the
-brief and re-issues the call. Read-only lookup agents and forks skip rule 2. A transcript
+brief and re-issues the call. Read-only lookup agents and forks skip rule 2, and so does an
+agent type whose definition preloads skills (`skills:` in its frontmatter, e.g. reviewer). A transcript
 that cannot be parsed is reported on stderr (exit 1, non-blocking) rather than blocking work.
 Self-check: tests/skill-gate.sh
 """
@@ -93,6 +94,46 @@ def repo_skills(cwd):
         d = os.path.dirname(d)
 
 
+def preloads_skills(agent_type, cwd):
+    """True if the agent definition named agent_type lists `skills:` in its frontmatter.
+    Looks in the nearest repo's .claude/agents (walking up from cwd), then ~/.claude/agents."""
+    dirs, d = [], os.path.abspath(cwd)
+    while d != os.path.dirname(d):
+        dirs.append(os.path.join(d, ".claude", "agents"))
+        if os.path.exists(os.path.join(d, ".git")):
+            break
+        d = os.path.dirname(d)
+    dirs.append(os.path.join(os.path.expanduser("~"), ".claude", "agents"))
+    for base in dirs:
+        if not os.path.isdir(base):
+            continue
+        for fn in sorted(os.listdir(base)):
+            if fn.endswith(".md"):
+                front = frontmatter(os.path.join(base, fn))
+                if front.get("name", fn[:-3]) == agent_type:
+                    return bool(front.get("skills"))
+    return False
+
+
+def frontmatter(md):
+    """{key: value} for a YAML frontmatter's top-level keys; a block list ("- x" lines) is
+    joined into the value. Enough for name and skills, not a YAML parser."""
+    out, key = {}, None
+    with open(md) as f:
+        if f.readline().strip() != "---":
+            return out
+        for line in f:
+            if line.strip() == "---":
+                break
+            m = re.match(r"([A-Za-z_][\w-]*):\s*(.*)", line)
+            if m:
+                key = m.group(1)
+                out[key] = m.group(2).strip().strip("'\"").strip("[]").strip()
+            elif key and line.strip().startswith("- "):
+                out[key] = (out[key] + " " + line.strip()[2:]).strip()
+    return out
+
+
 def describe(md):
     with open(md) as f:
         for line in f:
@@ -121,9 +162,11 @@ def main():
                 "subagents\"), then re-issue this Agent call with a brief that follows them."
             )
 
-    if inp.get("subagent_type") in LOOKUP_TYPES:
+    cwd = event.get("cwd") or os.getcwd()
+    agent_type = inp.get("subagent_type")
+    if agent_type in LOOKUP_TYPES or (agent_type and preloads_skills(agent_type, cwd)):
         return
-    skills = repo_skills(event.get("cwd") or os.getcwd())
+    skills = repo_skills(cwd)
     prompt = inp.get("prompt") or ""
     if skills and not NONE_APPLY.search(prompt) \
             and not any(n.lower() in prompt.lower() for n in skills):

@@ -4,6 +4,10 @@ All notable changes to this dotfiles repo. Newest entries on top.
 
 Format: `YYYY-MM-DD — short description`. Group related changes under one date.
 
+## 2026-12-04
+
+- **Review pipeline.** The checks a review applies move word for word out of `review-issue-pr` into a new `review-rubric` skill, so inline reviews, the new agents and Codex read them from one file. `review-issue-pr` gains a depth step: a change of about 200 lines or fewer that touches no money, auth, secrets, migrations or deletes is reviewed inline; anything else runs the new saved workflow `review-pr` (`universal/.claude/workflows/`), which gives each area of the change to a read-only `reviewer` agent, each finding to a `refuter` that tries to disprove it, and keeps what holds, ranked. The calling session writes a stage log to `~/agents/reviews/`. Codex always reviews inline. New agent definitions in `universal/.claude/agents/`: `reviewer` and `refuter` (read-only, `review-rubric` preloaded) and `worker` (no `Agent`). `skill-gate` lets an agent type that preloads skills skip the "name the repo's skills" check. New `tests/review-pr-workflow.sh`; `tests/skill-gate.sh` covers the new rule.
+
 ## 2026-12-03
 
 - **Macs require post-quantum SSH key exchange.** macOS's `/etc/ssh/crypto.conf` puts `ecdh-sha2-nistp256` first, so every connection skipped ML-KEM even though OpenSSH 10 and the servers support it. New `osx/.ssh/config.d/pq-kex.conf` allows only `mlkem768x25519-sha256` and `sntrup761x25519-sha512` (both spellings), with no classic fallback: a server without post-quantum support now fails to connect instead of quietly using ECDH. One-off escape: `ssh -o KexAlgorithms=curve25519-sha256 <host>`. `~/.ssh/config` stays machine-owned: the new `make ssh-config` target (run by `make osx`) adds `Include ~/.ssh/config.d/*.conf` as its first line when it is missing, because ssh keeps the first value it reads.
