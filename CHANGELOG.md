@@ -4,6 +4,11 @@ All notable changes to this dotfiles repo. Newest entries on top.
 
 Format: `YYYY-MM-DD — short description`. Group related changes under one date.
 
+## 2026-12-09
+
+- **Agent instructions and skills now reach Gemini and Antigravity/Neon alongside Claude Code and Codex.** `make agents` symlinks `~/.gemini/GEMINI.md` to the built `~/.agents/AGENTS.md` (which Gemini CLI, Antigravity App, `agy` CLI and T3 Code's isolated Antigravity profile all read), stows public and private skills into `~/.gemini/config/skills` and `~/.gemini/skills` alongside `~/.agents/skills` and `~/.claude/skills`, adds `~/.gemini/GEMINI.md` to `BACKUP_TARGETS`, and warns if the built file exceeds Antigravity's 24,000-byte single-file cap. New self-check `tests/agents-target.sh`.
+- **Harness-agnostic agent instructions and repo doc.** `universal/.agents/AGENTS.md` and `review-issue-pr` frame Claude-specific tools (`skill-gate`, `codebase-memory` MCP, `session-measure`, saved JS workflows) as harness-dependent rather than universal, and note that `agent-title` is a no-op outside tmux (including T3 Code threads). Moved this repo's `CLAUDE.md` to `AGENTS.md` with `CLAUDE.md` as a symlink so every harness reads it automatically.
+
 ## 2026-12-04
 
 - **Review depth leaves out test files.** `review-issue-pr` counts changed lines without tests when choosing inline or the `review-pr` workflow, so a small change with a large test suite stays inline.

@@ -69,6 +69,7 @@ BACKUP_TARGETS := \
 	$(HOME)/.hammerspoon/init.lua \
 	$(HOME)/.agents/AGENTS.md \
 	$(HOME)/.claude/CLAUDE.md \
+	$(HOME)/.gemini/GEMINI.md \
 	$(HOME)/.local/bin/agent-mgr \
 	$(HOME)/.local/bin/agent-sync \
 	$(HOME)/.local/bin/agent-workspace-init \
@@ -158,10 +159,12 @@ repo-config:
 
 # .agents is not plain-stowed (see universal/.stow-local-ignore). Skills must be
 # DIRECTORY symlinks — Codex ignores a real dir that merely contains a symlinked
-# SKILL.md — so each `skills` package is stowed WITH folding into both
-# ~/.agents/skills and ~/.claude/skills. ~/.claude/skills stays a real dir
-# (owned by universal-dots), so folding just our entries leaves any other skills
-# alone. The private repo's skills (if it is cloned) are stowed the same way.
+# SKILL.md — so each `skills` package is stowed WITH folding into:
+#   - ~/.agents/skills         (Codex and shared open-standard root)
+#   - ~/.claude/skills         (Claude Code; stays a real dir so other skills stay)
+#   - ~/.gemini/config/skills  (Antigravity App, agy CLI, T3 Code Neon/ACP)
+#   - ~/.gemini/skills         (Gemini CLI)
+# The private repo's skills (if it is cloned) are stowed the same way.
 #
 # ~/.agents/AGENTS.md is BUILT, not linked: the public AGENTS.md, then the
 # private overlay appended when $(PRIVATE) exists — so machine names, addresses
@@ -174,13 +177,15 @@ repo-config:
 # a symlink, which would let an installer write into the built file. A file there
 # with any other content of its own is left alone with a message.
 #
-# ~/.claude/CLAUDE.md is symlinked at the built file rather than being a stub
-# that imports it: Claude Code reads that path as user-level memory whatever it
-# contains, so a symlink needs no import syntax to be right. A real file there is
-# somebody's own memory and is left alone with a message.
+# ~/.claude/CLAUDE.md and ~/.gemini/GEMINI.md are symlinked at the built file:
+# Claude Code reads ~/.claude/CLAUDE.md, while Gemini CLI, Antigravity App, agy
+# CLI and T3 Code's Antigravity/Neon profile all read ~/.gemini/GEMINI.md (T3
+# explicitly links ~/.gemini/GEMINI.md into its isolated GEMINI_HOME). A real
+# file at either path is left alone with a message. Antigravity truncates single
+# rule files over 24,000 bytes, so we warn if the built file exceeds that cap.
 agents:
 	@agents_src="$(DOTFILES)/universal/.agents"; priv_src="$(PRIVATE)/agents"; \
-	for target in "$(HOME)/.agents/skills" "$(HOME)/.claude/skills"; do \
+	for target in "$(HOME)/.agents/skills" "$(HOME)/.claude/skills" "$(HOME)/.gemini/config/skills" "$(HOME)/.gemini/skills"; do \
 		mkdir -p "$$target"; \
 		find "$$target" -maxdepth 1 -type l ! -exec test -e {} \; -exec rm {} \; ; \
 		for skill in "$$agents_src/skills"/*/ "$$priv_src/skills"/*/; do \
@@ -202,6 +207,10 @@ agents:
 	  if [ -f "$$priv_src/AGENTS.md" ]; then printf '\n'; cat "$$priv_src/AGENTS.md"; fi; \
 	} > "$$built"; \
 	if [ ! -f "$$priv_src/AGENTS.md" ]; then echo "agents: no $$priv_src/AGENTS.md — built the public part only."; fi; \
+	bytes="$$(wc -c < "$$built" | tr -d ' ')"; \
+	if [ "$$bytes" -gt 24000 ]; then \
+		echo "agents: WARNING — $$built is $$bytes bytes (Antigravity truncates rule files over 24000 bytes)."; \
+	fi; \
 	codex_home="$${CODEX_HOME:-$(HOME)/.codex}"; codex_md="$$codex_home/AGENTS.md"; \
 	if [ -d "$$codex_home" ]; then \
 		own=""; \
@@ -224,7 +233,16 @@ agents:
 		echo "agents: $$claude_md exists and is not a symlink — leaving it alone."; \
 		echo "        Move it aside and re-run to have AGENTS.md reach Claude Code."; \
 	else \
+		mkdir -p "$(HOME)/.claude"; \
 		ln -sfn "$$built" "$$claude_md"; \
+	fi; \
+	gemini_md="$(HOME)/.gemini/GEMINI.md"; \
+	if [ -e "$$gemini_md" ] && [ ! -L "$$gemini_md" ]; then \
+		echo "agents: $$gemini_md exists and is not a symlink — leaving it alone."; \
+		echo "        Move it aside and re-run to have AGENTS.md reach Gemini / Antigravity."; \
+	else \
+		mkdir -p "$(HOME)/.gemini"; \
+		ln -sfn "$$built" "$$gemini_md"; \
 	fi
 
 # Stow the private repo's home/ package into $HOME. When it is not cloned yet,

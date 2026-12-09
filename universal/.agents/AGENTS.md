@@ -3,11 +3,14 @@
 Agent-agnostic standing instructions — the single source of truth for every agent, and the only
 place these belong. `make agents` builds `~/.agents/AGENTS.md` from this file plus, when present,
 the private overlay in `dotfiles-private/agents/AGENTS.md` (machine names, addresses, accounts —
-anything that should not be public). Codex reads a copy at `~/.codex/AGENTS.md` (installer blocks
-such as codebase-memory's carried over); Claude Code reads `~/.claude/CLAUDE.md`, a symlink to it, so
-both see the same words. Add standing instructions here
-(or in the overlay if they are private), not in either agent's own config or the built file, and
-re-run `make agents`. Grow this over time.
+anything that should not be public), and delivers it to every harness: Codex reads a copy at
+`~/.codex/AGENTS.md` (installer blocks such as codebase-memory's carried over); Claude Code reads
+`~/.claude/CLAUDE.md` (symlink); Gemini CLI and Antigravity/Neon read `~/.gemini/GEMINI.md`
+(symlink, which T3 Code also links into its isolated profile). Skills are stowed into
+`~/.agents/skills`, `~/.claude/skills`, `~/.gemini/config/skills` and `~/.gemini/skills`. Add
+standing instructions here (or in the overlay if private), never in a harness's own config or the
+built file, and re-run `make agents`. Keep the combined file under 24,000 bytes (Antigravity's
+single-file truncation cap); move longer procedures into skills.
 
 ## References
 
@@ -30,7 +33,8 @@ my first real request, not on a greeting), name the window by running
 the work rather than the repo (`Axiom Setup`, `Tmux Auto Names`). Run it again only when the work
 has clearly moved to a different topic, never for a sub-step of the same one. The script keeps
 any name I set by hand and refuses renames within 20 minutes of the last, so a "left alone" or
-"cooldown" reply is expected: carry on and do not retry. It is a no-op outside tmux.
+"cooldown" reply is expected: carry on and do not retry. It is a no-op outside tmux (including T3
+Code threads).
 
 ## Tests while iterating
 
@@ -100,31 +104,30 @@ skill scopes the area you're working in, it wins.
 
 Before spawning more than one subagent, load **`token-economy`** (model tiers, the brief template,
 "say the bill first") and **`agent-docs`** (decisions go into a plan or handoff, not a scratch file).
-In Claude Code the `skill-gate` hook refuses a second spawn until both are loaded, and refuses a
-worker brief in a repo with skills unless it names the relevant ones or says `Skills: none apply`.
+Where enforced (Claude Code's `skill-gate` hook), a second spawn is refused until both are loaded,
+and a worker brief in a repo with skills must name the relevant ones or say `Skills: none apply`.
 
-- **Resolve the codebase graph once:** `list_projects`, and if the session starts in a repo's parent
-  directory (the `.bare` layout), use the `main` worktree's index. Name the project in every brief.
-- **Graph to locate, grep to confirm callers:** where something is defined goes to the graph
-  (`search_graph`, `get_code_snippet`; the "graph symbol(s) match" hint beside a grep is the same
-  index). `trace_path` misses calls made through an object (`deps.sessions.revoke(...)`,
-  `services.x.y(...)`), which is how service-layered code calls, so "0 callers" is not an answer:
-  grep the method name before saying what a change touches. Literals, config, docs and known files:
-  grep and Read.
-- **List the repo's own help** in every brief by path: its agent docs for the area and its skills
-  (`.claude/skills`, `.agents/skills`). Most misses are knowledge that existed and was not read.
+- **Resolve the codebase graph once** (when `codebase-memory` MCP is available): `list_projects`, and
+  if the session starts in a repo's parent directory (the `.bare` layout), use the `main` worktree's
+  index. Name the project in every brief.
+- **Graph to locate, grep to confirm callers** (when `codebase-memory` MCP is available): where
+  something is defined goes to the graph (`search_graph`, `get_code_snippet`). `trace_path` misses
+  calls made through an object (`deps.sessions.revoke(...)`, `services.x.y(...)`), so "0 callers" is
+  not an answer: grep the method name before saying what a change touches. Literals, config, docs and
+  known files: grep and read directly.
+- **List the repo's own help** in every brief by path: its agent docs for the area (`AGENTS.md`,
+  `CLAUDE.md`, `docs/agents/`) and its skills (`.agents/skills`, `.claude/skills`). Most misses are
+  knowledge that existed and was not read.
 - **Write "Done when" into every brief:** the checks that prove the unit is finished (the tests
   that must pass, the browser or device check, the reviewer's bar). A worker without them comes
-  back for round two and three. In one 34-agent end-to-end build, about a third of them were
-  fix-and-re-review rounds.
+  back for extra fix-and-re-review rounds.
 - **Verify before relaying:** re-run a worker's "tests pass" or re-check its browser claim before
   repeating it to me, or label it unverified.
 - **Close the loop:** end each orchestration with a Lessons list in its plan or handoff, each item
   tagged repo, global or memory, and propose the doc or skill change as a PR.
-- **Measure it:** `session-measure watch [id|latest]` streams a running session's skill loads,
-  agents, stack commands and context marks; `session-measure audit [id|latest]` reports turns, peak
-  context, billed weight (main vs workers) and skills whose triggers fired but were not loaded. Put
-  the audit in the work's plan or handoff and compare billed weight with earlier runs.
+- **Measure it (Claude Code):** `session-measure watch [id|latest]` streams a running session's
+  events; `session-measure audit [id|latest]` reports turns, peak context, billed weight (main vs
+  workers) and missed skill triggers. Put the audit in the work's plan or handoff when available.
 
 ## Decision points
 
