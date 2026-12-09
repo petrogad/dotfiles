@@ -51,7 +51,7 @@ if [ $# -eq 1 ]; then
   escaped="${escaped//%/\\%}"
   escaped="${escaped//_/\\_}"
   psql -At -d postgres -v ON_ERROR_STOP=1 -v prefix="${escaped}\\_%" \
-    -c "SELECT datname FROM pg_database WHERE pg_get_userbyid(datdba) = current_user AND datname NOT LIKE '%\\_seed' ESCAPE '\\' AND datname LIKE :'prefix' ESCAPE '\\' ORDER BY 1"
+    <<< "SELECT datname FROM pg_database WHERE pg_get_userbyid(datdba) = current_user AND datname NOT LIKE '%\\_seed' ESCAPE '\\' AND datname LIKE :'prefix' ESCAPE '\\' ORDER BY 1"
 else
   psql -At -d postgres -v ON_ERROR_STOP=1 \
     -c "SELECT datname FROM pg_database WHERE pg_get_userbyid(datdba) = current_user AND datname NOT LIKE '%\\_seed' ESCAPE '\\' ORDER BY 1"
