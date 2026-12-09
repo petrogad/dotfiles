@@ -67,7 +67,13 @@ while [ $# -gt 0 ]; do
       esac
       shift 2
       ;;
-    -c) sql="$2"; shift 2 ;;
+    -c)
+      sql="$2"
+      case "$sql" in
+        *":'"*) echo "psql stub: -c does not expand psql variables; use stdin" >&2; exit 1 ;;
+      esac
+      shift 2
+      ;;
     -d) shift 2 ;;
     -*) shift ;;
     *) shift ;;
