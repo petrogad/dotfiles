@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# List cloned databases owned by $PGUSER on the shared Postgres server ($PGHOST),
+# excluding *_seed template databases.
+#
+# Usage:
+#   db-ls [project]
+#
+# Environment:
+#   PGHOST          Shared Postgres host (required; set via env.d/private.zsh)
+#   PGUSER          Postgres role that owns the clones (required)
+set -euo pipefail
+
+for _libpq_bin in /opt/homebrew/opt/libpq/bin /usr/local/opt/libpq/bin; do
+  if [ -d "$_libpq_bin" ]; then
+    case ":$PATH:" in
+      *":$_libpq_bin:"*) ;;
+      *) PATH="$PATH:$_libpq_bin" ;;
+    esac
+    break
+  fi
+done
+unset _libpq_bin
+
+case "${1:-}" in
+  -h|--help) sed -n '2,11p' "$0" | sed -e 's/^# //' -e 's/^#$//'; exit 0 ;;
+  -*) echo "db-ls: unknown option $1" >&2; exit 2 ;;
+esac
+
+if [ $# -gt 1 ]; then
+  echo "usage: db-ls [project]" >&2
+  exit 2
+fi
+
+if [ -z "${PGHOST:-}" ] || [ -z "${PGUSER:-}" ]; then
+  echo "db-ls: PGHOST and PGUSER must be set (check ~/.config/zsh/env.d/private.zsh)" >&2
+  exit 1
+fi
+
+command -v psql >/dev/null 2>&1 || {
+  echo "db-ls: psql not found on PATH (install libpq / postgresql-client)" >&2
+  exit 1
+}
+
+if [ $# -eq 1 ]; then
+  project="$1"
+  if ! [[ "$project" =~ ^[a-zA-Z0-9._-]+$ ]]; then
+    echo "db-ls: invalid project name '$project'" >&2
+    exit 2
+  fi
+  escaped="${project//\\/\\\\}"
+  escaped="${escaped//%/\\%}"
+  escaped="${escaped//_/\\_}"
+  psql -At -d postgres -v ON_ERROR_STOP=1 -v prefix="${escaped}\\_%" \
+    -c "SELECT datname FROM pg_database WHERE pg_get_userbyid(datdba) = current_user AND datname NOT LIKE '%\\_seed' ESCAPE '\\' AND datname LIKE :'prefix' ESCAPE '\\' ORDER BY 1"
+else
+  psql -At -d postgres -v ON_ERROR_STOP=1 \
+    -c "SELECT datname FROM pg_database WHERE pg_get_userbyid(datdba) = current_user AND datname NOT LIKE '%\\_seed' ESCAPE '\\' ORDER BY 1"
+fi

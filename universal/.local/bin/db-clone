@@ -1,0 +1,131 @@
+#!/usr/bin/env bash
+# Clone a project's seed database (<project>_seed) on the shared Postgres server
+# ($PGHOST) into a per-branch database (<project>_<branch>), and print its URL.
+#
+# Idempotent by default: if the branch database already exists, its URL is
+# printed without re-cloning (so re-running setup-worktree or switching hosts on
+# the same branch reuses the same database).
+#
+# Usage:
+#   db-clone [--fresh] [--suffix <id>] <project> <branch>
+#
+# Options:
+#   --fresh         Drop an existing clone (terminating connections) and re-clone
+#   --suffix <id>   Append _<id> to the database name for an isolated copy
+#   -h, --help      Show this help
+#
+# Environment:
+#   PGHOST          Shared Postgres host (required; set via env.d/private.zsh)
+#   PGUSER          Postgres role that owns the seed/clones (required)
+#   PGPORT          Postgres port (default: 5432)
+set -euo pipefail
+
+# Homebrew's libpq is keg-only on macOS; non-interactive shells may not have
+# sourced env.d/libpq.zsh.
+for _libpq_bin in /opt/homebrew/opt/libpq/bin /usr/local/opt/libpq/bin; do
+  if [ -d "$_libpq_bin" ]; then
+    case ":$PATH:" in
+      *":$_libpq_bin:"*) ;;
+      *) PATH="$PATH:$_libpq_bin" ;;
+    esac
+    break
+  fi
+done
+unset _libpq_bin
+
+fresh=no
+suffix=""
+
+need_value() {
+  if [ $# -lt 2 ] || [ -z "$2" ] || [[ "$2" == -* ]]; then
+    echo "db-clone: $1 needs a value" >&2
+    exit 2
+  fi
+}
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --fresh) fresh=yes; shift ;;
+    --suffix) need_value "$@"; suffix="$2"; shift 2 ;;
+    -h|--help) sed -n '2,20p' "$0" | sed -e 's/^# //' -e 's/^#$//'; exit 0 ;;
+    --) shift; break ;;
+    -*) echo "db-clone: unknown option $1" >&2; exit 2 ;;
+    *) break ;;
+  esac
+done
+
+if [ $# -ne 2 ]; then
+  echo "usage: db-clone [--fresh] [--suffix <id>] <project> <branch>" >&2
+  exit 2
+fi
+
+project="$1"
+branch="$2"
+
+if [ -z "${PGHOST:-}" ] || [ -z "${PGUSER:-}" ]; then
+  echo "db-clone: PGHOST and PGUSER must be set (check ~/.config/zsh/env.d/private.zsh)" >&2
+  exit 1
+fi
+
+for cmd in psql createdb dropdb; do
+  command -v "$cmd" >/dev/null 2>&1 || {
+    echo "db-clone: $cmd not found on PATH (install libpq / postgresql-client)" >&2
+    exit 1
+  }
+done
+
+sanitize() {
+  printf '%s' "${1//\//-}"
+}
+
+clean_project=$(sanitize "$project")
+clean_branch=$(sanitize "$branch")
+clean_suffix=$(sanitize "$suffix")
+
+valid_part() {
+  [[ "$1" =~ ^[a-zA-Z0-9._-]+$ ]]
+}
+
+if ! valid_part "$clean_project" || ! valid_part "$clean_branch"; then
+  echo "db-clone: project and branch may contain only letters, digits, '.', '_', '-', '/'" >&2
+  exit 2
+fi
+if [ -n "$clean_suffix" ] && ! valid_part "$clean_suffix"; then
+  echo "db-clone: suffix may contain only letters, digits, '.', '_', '-', '/'" >&2
+  exit 2
+fi
+if [ "$clean_branch" = "seed" ] && [ -z "$clean_suffix" ]; then
+  echo "db-clone: refusing to target the seed database '${clean_project}_seed'" >&2
+  exit 2
+fi
+
+db="${clean_project}_${clean_branch}"
+[ -n "$clean_suffix" ] && db="${db}_${clean_suffix}"
+
+if [ "${#db}" -gt 63 ]; then
+  echo "db-clone: database name '$db' exceeds Postgres's 63-byte identifier limit" >&2
+  exit 2
+fi
+
+seed="${clean_project}_seed"
+port="${PGPORT:-5432}"
+url="postgres://${PGUSER}@${PGHOST}:${port}/${db}"
+
+if [ "$fresh" = yes ]; then
+  dropdb --if-exists --force "$db"
+else
+  exists=$(psql -qtAX -d postgres -v ON_ERROR_STOP=1 -v db="$db" \
+    -c "SELECT 1 FROM pg_database WHERE datname = :'db'")
+  if [ "$exists" = "1" ]; then
+    echo "$url"
+    exit 0
+  fi
+fi
+
+# A concurrent refresh-seed briefly swaps the seed template; retry once after 2s.
+if ! createdb -T "$seed" "$db" 2>/dev/null; then
+  sleep "${DB_CLONE_RETRY_SLEEP:-2}"
+  createdb -T "$seed" "$db"
+fi
+
+echo "$url"

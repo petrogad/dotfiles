@@ -62,6 +62,7 @@ BACKUP_TARGETS := \
 	$(HOME)/.config/linearmouse/linearmouse.json \
 	$(HOME)/.config/zsh/aliases \
 	$(HOME)/.config/zsh/env.d/editor.zsh \
+	$(HOME)/.config/zsh/env.d/libpq.zsh \
 	$(HOME)/.config/zsh/agents \
 	$(HOME)/.config/zsh/git \
 	$(HOME)/.config/zsh/tmux \
@@ -73,6 +74,9 @@ BACKUP_TARGETS := \
 	$(HOME)/.local/bin/agent-mgr \
 	$(HOME)/.local/bin/agent-sync \
 	$(HOME)/.local/bin/agent-workspace-init \
+	$(HOME)/.local/bin/db-clone \
+	$(HOME)/.local/bin/db-drop \
+	$(HOME)/.local/bin/db-ls \
 	$(HOME)/.local/bin/tmux-session-popup
 
 backup:
