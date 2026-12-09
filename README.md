@@ -127,8 +127,9 @@ Anything that identifies my own machines, accounts or projects lives in a privat
 prompt, and skip it otherwise:
 
 - `make private` stows its `home/` package into `$HOME` (e.g. `~/.config/zsh/env.d/private.zsh`).
-- `make agents` appends its `agents/AGENTS.md` to the public one to build `~/.agents/AGENTS.md`,
-  and stows its `agents/skills/` beside the public skills.
+- `make agents` appends its `agents/AGENTS.md` to the public one to build `~/.agents/AGENTS.md`
+  (delivered to Claude Code, Codex, Gemini CLI and Antigravity/Neon), and stows its `agents/skills/`
+  beside the public skills.
 - `guard/denylist.txt` is the private half of the publish guard.
 - `agent-sync` commits and pushes it every 15 minutes, with `~/agents`, while it is on `main`.
 

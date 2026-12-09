@@ -10,7 +10,7 @@ Perform a read-only, evidence-based code review unless the user explicitly asks 
 
 This is the issue-driven review: start from what the issue asked for and judge the PR against it.
 For a review of a working diff with no issue behind it, use the agent's own diff review instead
-(`/code-review` in Claude Code, `/review` in Codex).
+(`/code-review` in Claude Code, `/review` in Codex, or a direct diff review in other harnesses).
 
 ## Inputs
 
@@ -75,7 +75,10 @@ the code they test, and the review still reads them.
     with only that area;
   - a finding in `unjudged` had no refuter verdict: check it yourself against the rubric;
   - each area's `not_checked` goes into your `Not checked:` line unless you then checked it.
-- **Codex** has no Workflow tool: review inline at any size.
+- **Other harnesses** (Codex, Gemini CLI, Antigravity/Neon): without Claude Code's saved `review-pr`
+  workflow, either mirror the same reviewer → refuter → verdict pass using native subagents or a
+  native workflow runner (e.g. `run_workflow` in Antigravity, with every reviewer/refuter loading
+  `review-rubric`), or review inline when subagents are unavailable.
 - If the user asks for either path, take it; that overrides the size rule.
 
 ## Review
