@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+# Drop a per-branch cloned database (<project>_<branch>) on the shared Postgres
+# server ($PGHOST). Refuses to drop a <project>_seed template.
+#
+# Usage:
+#   db-drop [-f|--force] [--suffix <id>] <project> <branch>
+#
+# Options:
+#   -f, --force     Terminate active connections to the database before dropping
+#   --suffix <id>   Match a clone created with --suffix <id>
+#   -h, --help      Show this help
+#
+# Environment:
+#   PGHOST          Shared Postgres host (required; set via env.d/private.zsh)
+#   PGUSER          Postgres role that owns the clones (required)
+set -euo pipefail
+
+for _libpq_bin in /opt/homebrew/opt/libpq/bin /usr/local/opt/libpq/bin; do
+  if [ -d "$_libpq_bin" ]; then
+    case ":$PATH:" in
+      *":$_libpq_bin:"*) ;;
+      *) PATH="$PATH:$_libpq_bin" ;;
+    esac
+    break
+  fi
+done
+unset _libpq_bin
+
+force=no
+suffix=""
+
+need_value() {
+  if [ $# -lt 2 ] || [ -z "$2" ] || [[ "$2" == -* ]]; then
+    echo "db-drop: $1 needs a value" >&2
+    exit 2
+  fi
+}
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -f|--force) force=yes; shift ;;
+    --suffix) need_value "$@"; suffix="$2"; shift 2 ;;
+    -h|--help) sed -n '2,16p' "$0" | sed -e 's/^# //' -e 's/^#$//'; exit 0 ;;
+    --) shift; break ;;
+    -*) echo "db-drop: unknown option $1" >&2; exit 2 ;;
+    *) break ;;
+  esac
+done
+
+if [ $# -ne 2 ]; then
+  echo "usage: db-drop [-f|--force] [--suffix <id>] <project> <branch>" >&2
+  exit 2
+fi
+
+project="$1"
+branch="$2"
+
+if [ -z "${PGHOST:-}" ] || [ -z "${PGUSER:-}" ]; then
+  echo "db-drop: PGHOST and PGUSER must be set (check ~/.config/zsh/env.d/private.zsh)" >&2
+  exit 1
+fi
+
+command -v dropdb >/dev/null 2>&1 || {
+  echo "db-drop: dropdb not found on PATH (install libpq / postgresql-client)" >&2
+  exit 1
+}
+
+sanitize() {
+  printf '%s' "${1//\//-}"
+}
+
+clean_project=$(sanitize "$project")
+clean_branch=$(sanitize "$branch")
+clean_suffix=$(sanitize "$suffix")
+
+valid_part() {
+  [[ "$1" =~ ^[a-zA-Z0-9._-]+$ ]]
+}
+
+if ! valid_part "$clean_project" || ! valid_part "$clean_branch"; then
+  echo "db-drop: project and branch may contain only letters, digits, '.', '_', '-', '/'" >&2
+  exit 2
+fi
+if [ -n "$clean_suffix" ] && ! valid_part "$clean_suffix"; then
+  echo "db-drop: suffix may contain only letters, digits, '.', '_', '-', '/'" >&2
+  exit 2
+fi
+if [ "$clean_branch" = "seed" ] && [ -z "$clean_suffix" ]; then
+  echo "db-drop: refusing to drop seed database '${clean_project}_seed'" >&2
+  exit 2
+fi
+
+db="${clean_project}_${clean_branch}"
+[ -n "$clean_suffix" ] && db="${db}_${clean_suffix}"
+
+if [ "$force" = yes ]; then
+  dropdb --if-exists --force "$db"
+else
+  dropdb --if-exists "$db"
+fi
