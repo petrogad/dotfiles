@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+"""Claude Code PostToolUse hook (matcher "Bash|mcp__t3-code__pull_request_create"): when a PR
+has just been opened, tell the agent to review it now (AGENTS.md, "Review every PR you open"),
+so Pete does not have to start review-issue-pr by hand after every coding session.
+
+Fires on `gh pr create` in Bash and on T3 Code's pull_request_create tool, only when the result
+carries a GitHub PR URL (a failed create says nothing). Anything else is a silent no-op.
+Self-check: tests/review-nudge.sh
+"""
+import json
+import re
+import sys
+
+PR_URL = re.compile(r"https://github\.com/[\w.-]+/[\w.-]+/pull/\d+")
+GH_PR_CREATE = re.compile(r"\bgh\s+pr\s+create\b")
+T3_CREATE = "mcp__t3-code__pull_request_create"
+
+
+def main():
+    event = json.load(sys.stdin)
+    tool = event.get("tool_name", "")
+    if tool == "Bash":
+        if not GH_PR_CREATE.search((event.get("tool_input") or {}).get("command", "")):
+            return
+    elif tool != T3_CREATE:
+        return
+    urls = PR_URL.findall(json.dumps(event.get("tool_response")))
+    if not urls:
+        return
+    url = urls[-1]
+    json.dump({"hookSpecificOutput": {
+        "hookEventName": "PostToolUse",
+        "additionalContext": (
+            f"PR opened: {url}. Before handing back or merging, review it as AGENTS.md "
+            "'Review every PR you open' says: run review-issue-pr --pr "
+            f"{url.rsplit('/', 1)[1]} in a fresh reviewer (in T3 Code: delegate_task to "
+            "Antigravity gemini-4-neon, thought_level high, in the PR's worktree; elsewhere, "
+            "say so and run it yourself). Fix must-fix findings, push, re-review once."
+        ),
+    }}, sys.stdout)
+
+
+if __name__ == "__main__":
+    main()

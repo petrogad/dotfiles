@@ -150,6 +150,13 @@ before you stop.
 
 ## Merging and status
 
+**Review every PR you open.** Once you open a PR for code you wrote, review it before handing back
+or merging, without waiting for me to ask: run the **`review-issue-pr`** skill with `--pr <n>` in a
+fresh reviewer. In T3 Code that is `delegate_task` to Antigravity `gemini-4-neon`,
+`thought_level: high`, in the PR's worktree. Elsewhere, or if that model is unavailable, say so and
+run it yourself. Fix the must-fix findings, push, and re-review once. Draft only: post to GitHub
+only when I ask. (Claude Code's `review-nudge` hook reminds you when a PR is created.)
+
 **Merge your own PR** without asking when all of these hold:
 
 - CI is green.
