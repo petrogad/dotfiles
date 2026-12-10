@@ -1,0 +1,22 @@
+# Shared zsh environment — sourced by machine-owned ~/.zshenv for EVERY zsh
+# shell, including non-interactive ones (SSH commands, agents, LaunchAgents).
+# Keep this fast, silent, and non-interactive (no prompts, no TTY assumptions).
+
+typeset -U path PATH
+
+# Homebrew (macOS Apple Silicon / Intel) and user-local bin for non-interactive
+# shells that never read ~/.zprofile or ~/.zshrc.
+for _dir in /opt/homebrew/bin /opt/homebrew/sbin; do
+  [[ -d "$_dir" ]] && path=("$_dir" $path)
+done
+[[ -d "$HOME/.local/bin" ]] && path+=("$HOME/.local/bin")
+unset _dir
+
+# Shared and private env drop-ins (PGHOST/PGUSER, LAB_DOMAIN, libpq, rust,
+# android, editor). Sourced here so non-interactive tools get them too; zshrc
+# re-runs this loop on interactive login shells because macOS's /etc/zprofile
+# path_helper reorders PATH after ~/.zshenv.
+for _f in ~/.config/zsh/env.d/*.zsh(N); do
+  . "$_f"
+done
+unset _f
