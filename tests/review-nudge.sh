@@ -22,12 +22,15 @@ nudge() {
 ok_out="$(jq -nc --arg u "$url" '{stdout: ($u + "\n"), stderr: ""}')"
 view_out="$(jq -nc --arg u "$url" '{stdout: $u}')"
 t3_out="$(jq -nc --arg u "$url" '[{type: "text", text: ("Created " + $u)}]')"
+exists_out="$(jq -nc --arg u "$url" '{stdout: "", stderr: ("a pull request for branch \"x\" already exists:\n" + $u)}')"
 read_out="$(jq -nc --arg u "$url" '{content: $u}')"
 
 check "gh pr create with a URL nudges" nudge \
   "$(nudge Bash '{"command":"gh pr create --fill"}' "$ok_out")"
 check "failed gh pr create stays quiet" quiet \
   "$(nudge Bash '{"command":"gh pr create --fill"}' '{"stdout":"","stderr":"no commits"}')"
+check "gh pr create on a branch with a PR stays quiet" quiet \
+  "$(nudge Bash '{"command":"gh pr create --fill"}' "$exists_out")"
 check "gh pr view stays quiet" quiet \
   "$(nudge Bash '{"command":"gh pr view 42"}' "$view_out")"
 check "T3 pull_request_create nudges" nudge \

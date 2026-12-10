@@ -4,7 +4,7 @@ has just been opened, tell the agent to review it now (AGENTS.md, "Review every 
 so Pete does not have to start review-issue-pr by hand after every coding session.
 
 Fires on `gh pr create` in Bash and on T3 Code's pull_request_create tool, only when the result
-carries a GitHub PR URL (a failed create says nothing). Anything else is a silent no-op.
+carries a GitHub PR URL (for Bash, on stdout: a failed create says nothing). Anything else is a silent no-op.
 Self-check: tests/review-nudge.sh
 """
 import json
@@ -24,7 +24,11 @@ def main():
             return
     elif tool != T3_CREATE:
         return
-    urls = PR_URL.findall(json.dumps(event.get("tool_response")))
+    response = event.get("tool_response")
+    if tool == "Bash" and isinstance(response, dict):
+        # gh prints an existing PR's URL to stderr when the create fails; only stdout means "opened".
+        response = response.get("stdout", "")
+    urls = PR_URL.findall(json.dumps(response))
     if not urls:
         return
     url = urls[-1]
