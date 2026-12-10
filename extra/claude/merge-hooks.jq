@@ -5,7 +5,7 @@
 #
 #   $agentmgr — tmux-agent-mgr's hooks/hooks.json, slurped ([] if not installed)
 
-def ours: test("/\\.claude/hooks/(agent-mgr-hook|notify-banner\\.sh|notify-tmux\\.sh|cbm-index-check|agent-node-env|agent-title-hook|skill-gate|secret-guard)");
+def ours: test("/\\.claude/hooks/(agent-mgr-hook|notify-banner\\.sh|notify-tmux\\.sh|cbm-index-check|agent-node-env|agent-title-hook|skill-gate|secret-guard|review-nudge)");
 
 def add($event; $matcher; $command):
   .hooks[$event] = ((.hooks[$event] // []) +
@@ -47,6 +47,9 @@ def add($event; $command): add($event; ""; $command);
 # Before a subagent spawn: token-economy + agent-docs loaded, repo skills named in the brief.
 | .hooks.PreToolUse = ((.hooks.PreToolUse // []) +
     [{matcher: "Agent", hooks: [{type: "command", command: "\"$HOME/.claude/hooks/skill-gate\"", timeout: 10}]}])
+
+# After a PR is opened: remind the agent to run review-issue-pr (AGENTS.md, "Review every PR you open").
+| add("PostToolUse"; "Bash|mcp__t3-code__pull_request_create"; "\"$HOME/.claude/hooks/review-nudge\"")
 
 # codebase-memory's hook-augment gives up after 2 s by default (over a thousand timeouts in a few
 # weeks, each one a dropped hint). Give it 5 s, and Claude's kill timeout room above that.
