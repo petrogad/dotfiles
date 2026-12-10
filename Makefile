@@ -3,7 +3,7 @@ DOTFILES := $(CURDIR)
 PRIVATE ?= $(abspath $(DOTFILES)/../dotfiles-private)
 UNAME := $(shell uname -s)
 
-.PHONY: init osx linux update universal-dots zshrc repo-config osx-dots ssh-config agents private agent-sync agent-workspace claude tpm homebrew apt-packages backup bootstrap karabiner
+.PHONY: init osx linux update universal-dots zshrc zshenv repo-config osx-dots ssh-config agents private agent-sync agent-workspace claude tpm homebrew apt-packages backup bootstrap karabiner
 
 # Bootstrap: ensure stow is installed before anything else
 bootstrap:
@@ -49,6 +49,7 @@ BACKUP_DIR := $(HOME)/dotfiles-backup/$(shell date +%Y%m%d-%H%M%S)
 
 BACKUP_TARGETS := \
 	$(HOME)/.zshrc \
+	$(HOME)/.zshenv \
 	$(HOME)/.tmux.conf \
 	$(HOME)/.wezterm.lua \
 	$(HOME)/.gitconfig \
@@ -101,7 +102,7 @@ init:
 	@exit 1
 endif
 
-osx: zshrc universal-dots repo-config private agents osx-dots ssh-config karabiner tpm claude agent-workspace agent-sync
+osx: zshrc zshenv universal-dots repo-config private agents osx-dots ssh-config karabiner tpm claude agent-workspace agent-sync
 
 osx-dots:
 	stow --restow --no-folding --ignore ".DS_Store" --target="$(HOME)" --dir="$(DOTFILES)" osx
@@ -124,7 +125,7 @@ ssh-config:
 		echo "ssh-config: added '$(SSH_INCLUDE)' to the top of $$c."; \
 	fi
 
-linux: zshrc universal-dots repo-config private agents tpm claude agent-workspace agent-sync
+linux: zshrc zshenv universal-dots repo-config private agents tpm claude agent-workspace agent-sync
 
 universal-dots:
 	stow --restow --no-folding --ignore ".DS_Store" --target="$(HOME)" --dir="$(DOTFILES)" universal
@@ -152,6 +153,25 @@ zshrc:
 		echo "zshrc: created $$z (sources ~/.config/zsh/zshrc)."; \
 	elif ! grep -q 'config/zsh/zshrc' "$$z"; then \
 		echo "zshrc: $$z does not source ~/.config/zsh/zshrc; add: source ~/.config/zsh/zshrc"; \
+	fi
+
+# ~/.zshenv is machine-owned for the same reason as ~/.zshrc: installers append
+# to it. The shared env lives at ~/.config/zsh/zshenv (stowed) so non-interactive
+# zsh shells (SSH commands, agents, LaunchAgents) still get env.d/*.zsh and PATH.
+zshenv:
+	@z="$(HOME)/.zshenv"; \
+	if [ ! -e "$$z" ] && [ ! -L "$$z" ]; then \
+		printf '%s\n' "# This machine's own zshenv; no repo tracks it. The shared env is" \
+			'# ~/.config/zsh/zshenv from the dotfiles repo. Installers may append below.' \
+			'[[ -f ~/.config/zsh/zshenv ]] && source ~/.config/zsh/zshenv' > "$$z"; \
+		echo "zshenv: created $$z (sources ~/.config/zsh/zshenv)."; \
+	elif ! grep -q 'config/zsh/zshenv' "$$z"; then \
+		tmp="$$z.new.$$$$"; \
+		{ printf '%s\n' "# This machine's own zshenv; no repo tracks it. The shared env is" \
+			'# ~/.config/zsh/zshenv from the dotfiles repo. Installers may append below.' \
+			'[[ -f ~/.config/zsh/zshenv ]] && source ~/.config/zsh/zshenv' ''; \
+		  cat "$$z"; } > "$$tmp" && mv -f "$$tmp" "$$z"; \
+		echo "zshenv: prepended ~/.config/zsh/zshenv source line to $$z."; \
 	fi
 
 # This checkout is a public repo: hooks come from .githooks (the publish

@@ -87,9 +87,10 @@ esac
 
 # -- Drop-ins ------------------------------------------------------------------
 # env.d (exports) then interactive.d (functions/completions that depend on
-# them). Sourced after ohmyzsh so compinit is ready for their compdefs. (N) is
-# null-glob: an empty dir is a no-op. Drop machine- or context-specific .zsh
-# files into either dir and they load automatically.
+# them). Re-runs env.d after ~/.zshenv because macOS's /etc/zprofile path_helper
+# reorders PATH on login shells. Sourced after ohmyzsh so compinit is ready for
+# interactive.d compdefs. (N) is null-glob: an empty dir is a no-op.
+typeset -U path PATH
 for _f in ~/.config/zsh/env.d/*.zsh(N);         do . "$_f"; done
 for _f in ~/.config/zsh/interactive.d/*.zsh(N); do . "$_f"; done
 unset _f

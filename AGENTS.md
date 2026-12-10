@@ -45,7 +45,7 @@ This repo is **public**. Host names and addresses, credentials (even dev/staging
 
 **The publish guard.** `extra/guard/public-guard` runs from `.githooks/pre-commit` (staged lines) and `.githooks/pre-push` (lines and messages of every commit being pushed); `make osx` / `make linux` set `core.hooksPath`. Generic patterns are in `extra/guard/patterns.txt`; the specific names live in the private repo's `guard/denylist.txt` and, for CI, the `PUBLIC_GUARD_DENYLIST` secret. It prints file and line, never the matched text. Self-check: `bash tests/public-guard.sh`.
 
-**`~/.zshrc` is machine-owned.** The shared config is `universal/.config/zsh/zshrc`; `make` creates a `~/.zshrc` that sources it, only when missing. Never put a line an installer added back into the repo.
+**`~/.zshrc` and `~/.zshenv` are machine-owned.** The shared configs are `universal/.config/zsh/zshrc` and `universal/.config/zsh/zshenv`; `make zshrc` / `make zshenv` wire them in without overwriting installer lines. Never put a line an installer added back into the repo.
 
 **Git identity.** The public `.gitconfig` carries the GitHub noreply address; the real one is in the private repo's `home/.gitconfig.local`, which the `[include]` at the end picks up. This checkout itself commits as the noreply address (`make` sets it in the repo config).
 
