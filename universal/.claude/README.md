@@ -31,6 +31,13 @@ nobody owns, gets the 20-minute rename cooldown cleared, since that cooldown bel
 session's topic; resume and compact keep it. While the window still has its default shell name,
 the hook reminds the agent to name it, and says nothing once it has one. A no-op outside tmux.
 
+## `hooks/dotfiles-behind`
+
+On `SessionStart`, says when this machine's agent setup is older than `main`: N commits behind, or
+pulled but not rebuilt with `make agents`. It compares with what `agent-sync` last fetched, so it
+uses no network. Silent when current, and when the checkout is on a branch. Self-check:
+`bash tests/dotfiles-behind.sh`.
+
 ## `hooks/skill-gate`
 
 On `PreToolUse` for the `Agent` tool, enforces one thing the agent instructions already ask for. In a

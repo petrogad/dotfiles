@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # agent-sync — sync ~/agents, and the private dotfiles repo, with their private
 # GitHub remotes via git. The timer runs it with no arguments; pass directories
-# to sync those instead.
+# to sync those instead. It also fetches (never pulls or pushes) the public
+# dotfiles repo it is stowed from, so the dotfiles-behind hook can tell when this
+# machine runs old instructions.
 # Safe unattended (launchd / systemd timer): quiet no-op when offline, locked,
 # paused, mid-conflict, or (for a repo other than ~/agents) not on main. What
 # syncs is each repo's .gitignore plus a size guard: a NEW file over
@@ -85,6 +87,8 @@ if ! mkdir "$LOCK_DIR" 2>/dev/null; then log "run in progress; skip"; exit 0; fi
 trap 'rmdir "$LOCK_DIR" 2>/dev/null || true' EXIT
 
 if [ "$#" -eq 0 ]; then
+  dots="$(git -C "$(dirname "$(readlink -f "$0")")" rev-parse --show-toplevel 2>/dev/null || true)"
+  [ -z "$dots" ] || git -C "$dots" fetch -q origin main 2>>"$LOG" || log "$dots: fetch failed (offline?); skip"
   set -- "$HOME/agents"
   priv="$(private_repo)"
   [ -z "$priv" ] || set -- "$@" "$priv"

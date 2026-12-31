@@ -5,7 +5,6 @@
 set -euo pipefail
 
 repo="$(cd "$(dirname "$0")/.." && pwd)"
-sync="$repo/universal/.local/bin/agent-sync"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
@@ -32,11 +31,23 @@ mkdir -p "$work/dotfiles-private/home/.config/zsh/env.d" "$HOME/.config/zsh/env.
 echo 'export X=1' > "$work/dotfiles-private/home/.config/zsh/env.d/private.zsh"
 ln -s "$work/dotfiles-private/home/.config/zsh/env.d/private.zsh" "$HOME/.config/zsh/env.d/private.zsh"
 
+# The script runs from its own dotfiles clone, as the stowed link does, so it fetches that one.
+mkrepo "$work/dotfiles.git" "$work/dotfiles"
+mkdir -p "$work/dotfiles/bin" "$HOME/.local/bin"
+cp "$repo/universal/.local/bin/agent-sync" "$work/dotfiles/bin/agent-sync"
+ln -s "$work/dotfiles/bin/agent-sync" "$HOME/.local/bin/agent-sync"
+sync="$HOME/.local/bin/agent-sync"
+git clone -q "$work/dotfiles.git" "$work/elsewhere"
+git -C "$work/elsewhere" commit -q --allow-empty -m newer
+git -C "$work/elsewhere" push -q origin main
+
 # 1. No arguments: both ~/agents and the private repo (found through the stowed link) sync.
 echo plan > "$HOME/agents/plan.md"
 "$sync"
 check "~/agents change pushed" '[ "$(git -C "$work/agents.git" log --format=%s -1 main)" != init ]'
 check "private repo change pushed" '[ "$(git -C "$work/private.git" log --format=%s -1 main)" != init ]'
+check "public dotfiles fetched" '[ "$(git -C "$work/dotfiles" log --format=%s -1 origin/main)" = newer ]'
+check "public dotfiles not pulled, committed or pushed" '[ "$(git -C "$work/dotfiles" log --format=%s -1)" = init ] && [ -n "$(git -C "$work/dotfiles" status --porcelain)" ]'
 
 # 2. A private repo on a branch is left alone; ~/agents still syncs.
 git -C "$work/dotfiles-private" checkout -q -b feature

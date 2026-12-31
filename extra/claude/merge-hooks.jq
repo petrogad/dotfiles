@@ -5,7 +5,7 @@
 #
 #   $agentmgr — tmux-agent-mgr's hooks/hooks.json, slurped ([] if not installed)
 
-def ours: test("/\\.claude/hooks/(agent-mgr-hook|notify-banner\\.sh|notify-tmux\\.sh|cbm-index-check|agent-node-env|agent-title-hook|skill-gate|secret-guard|review-nudge)");
+def ours: test("/\\.claude/hooks/(agent-mgr-hook|notify-banner\\.sh|notify-tmux\\.sh|cbm-index-check|agent-node-env|agent-title-hook|skill-gate|secret-guard|review-nudge|dotfiles-behind)");
 
 def add($event; $matcher; $command):
   .hooks[$event] = ((.hooks[$event] // []) +
@@ -43,6 +43,9 @@ def add($event; $command): add($event; ""; $command);
 
 # Name the tmux window: reset agent-title's cooldown for a new session, remind while it is unnamed.
 | add("SessionStart"; "\"$HOME/.claude/hooks/agent-title-hook\"")
+
+# Say when this machine's instructions, skills and hooks are older than main. Silent when current.
+| add("SessionStart"; "\"$HOME/.claude/hooks/dotfiles-behind\"")
 
 # Before a subagent spawn: the repo's own skills are named in the brief.
 | .hooks.PreToolUse = ((.hooks.PreToolUse // []) +
