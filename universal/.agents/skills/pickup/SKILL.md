@@ -15,7 +15,18 @@ and either act on an explicit instruction or ask the user how to proceed.
 
 ## 1. Discover the handoff
 
-Gather the binding signals for the current context:
+Bring the shared notes up to date first. `~/agents` is a git repo that other hosts push to, and the
+handoff you were asked for may have been written elsewhere:
+
+```bash
+git -C "${AGENT_WORK_DIR:-$HOME/agents}" pull --ff-only --autostash
+```
+
+If that fails (diverged, conflict), leave local files as they are, `git fetch`, read the handoff with
+`git show origin/main:handoffs/<file>`, and say so. Never report "no such handoff" from a copy you have
+not updated.
+
+Then gather the binding signals for the current context:
 
 ```bash
 git branch --show-current      # current branch

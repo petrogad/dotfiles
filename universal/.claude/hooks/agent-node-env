@@ -1,11 +1,18 @@
 #!/bin/sh
-# Claude Code SessionStart hook: make node/npm/npx work in agent Bash commands.
+# Claude Code SessionStart hook: make node/npm/npx and bash-style words work in agent Bash commands.
+#
+# Agents write bash, but the Bash tool runs their commands in zsh, where an unmatched glob
+# (`grep --include=*.ts`, `ls *.env`) aborts the whole command and `for f in $FILES` loops once.
+# NO_NOMATCH and SH_WORD_SPLIT give both the bash meaning. Bash itself ignores the line.
 #
 # Agent commands run from a snapshot of the interactive shell, which keeps zsh-nvm's lazy-load
 # stubs but not their loader, and nvm's `current` is often not the version a project's .nvmrc
 # wants. Lines written to $CLAUDE_ENV_FILE are sourced before every agent Bash command (and never
 # in your own terminal): drop the stubs and put the .nvmrc-aware shims first on PATH.
 [ -n "$CLAUDE_ENV_FILE" ] || exit 0
+cat >> "$CLAUDE_ENV_FILE" <<'ENV'
+if [ -n "$ZSH_VERSION" ]; then setopt NO_NOMATCH SH_WORD_SPLIT; fi
+ENV
 [ -d "$HOME/.local/lib/node-shims" ] || exit 0
 cat >> "$CLAUDE_ENV_FILE" <<'ENV'
 unset -f node npm npx corepack nvm 2>/dev/null

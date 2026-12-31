@@ -44,7 +44,7 @@ def add($event; $command): add($event; ""; $command);
 # Name the tmux window: reset agent-title's cooldown for a new session, remind while it is unnamed.
 | add("SessionStart"; "\"$HOME/.claude/hooks/agent-title-hook\"")
 
-# Before a subagent spawn: token-economy + agent-docs loaded, repo skills named in the brief.
+# Before a subagent spawn: the repo's own skills are named in the brief.
 | .hooks.PreToolUse = ((.hooks.PreToolUse // []) +
     [{matcher: "Agent", hooks: [{type: "command", command: "\"$HOME/.claude/hooks/skill-gate\"", timeout: 10}]}])
 

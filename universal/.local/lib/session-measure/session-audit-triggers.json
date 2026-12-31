@@ -1,19 +1,7 @@
 [
   {
-    "skill": "token-economy",
-    "agents_spawned_gte": 2
-  },
-  {
-    "skill": "token-economy",
-    "prompt_regex": "token.?mindful|token usage|tokens are"
-  },
-  {
     "skill": "agent-docs",
     "tool_input_regex": "writes [^ ]*/agents/(plans|research|handoffs|reviews)/|> ?[^ ]*/agents/(plans|research|handoffs|reviews)/"
-  },
-  {
-    "skill": "agent-docs",
-    "agents_spawned_gte": 2
   },
   {
     "skill": "claude-design-implement",

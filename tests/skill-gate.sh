@@ -18,25 +18,16 @@ decision() {
     '{tool_name:"Agent",transcript_path:$t,cwd:$c,tool_input:{prompt:$p,subagent_type:$s}}' | "$hook")"
   if echo "$out" | grep -q '"deny"'; then echo deny; else echo allow; fi
 }
-agent_call='{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Agent","input":{"prompt":"x"}}]}}'
-skill_call() { echo "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"name\":\"Skill\",\"input\":{\"skill\":\"$1\"}}]}}"; }
 
 plain="$tmp/plain"; mkdir -p "$plain/.git"
 repo="$tmp/repo"; mkdir -p "$repo/.git" "$repo/.agents/skills/repo-local-stack"
 printf -- '---\nname: repo-local-stack\ndescription: Bring up the stack.\n---\n' > "$repo/.agents/skills/repo-local-stack/SKILL.md"
 
+echo '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Agent","input":{"prompt":"x"}}]}}' > "$tmp/one-spawn.jsonl"
 : > "$tmp/fresh.jsonl"
-echo "$agent_call" > "$tmp/one-spawn.jsonl"
-{ echo "$agent_call"; skill_call token-economy; skill_call agent-docs; } > "$tmp/loaded.jsonl"
-{ echo "$agent_call"; skill_call token-economy; } > "$tmp/half.jsonl"
-{ echo "$agent_call"; echo '{"type":"user","message":{"content":"<command-name>/token-economy</command-name>"}}';
-  echo '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Read","input":{"file_path":"/x/skills/agent-docs/SKILL.md"}}]}}'; } > "$tmp/other-ways.jsonl"
 
-check "first spawn is allowed"                      allow "$(decision "$tmp/fresh.jsonl" "$plain" "do it")"
-check "second spawn without skills is denied"       deny  "$(decision "$tmp/one-spawn.jsonl" "$plain" "do it")"
-check "second spawn with one of two is denied"      deny  "$(decision "$tmp/half.jsonl" "$plain" "do it")"
-check "second spawn with both loaded is allowed"    allow "$(decision "$tmp/loaded.jsonl" "$plain" "do it")"
-check "slash command and Read count as loaded"      allow "$(decision "$tmp/other-ways.jsonl" "$plain" "do it")"
+check "a repo without skills needs no skills line"  allow "$(decision "$tmp/fresh.jsonl" "$plain" "do it")"
+check "a second spawn has no extra condition"       allow "$(decision "$tmp/one-spawn.jsonl" "$repo" "Load repo-local-stack first")"
 check "brief naming no repo skill is denied"        deny  "$(decision "$tmp/fresh.jsonl" "$repo" "build the page")"
 check "brief naming the repo skill is allowed"      allow "$(decision "$tmp/fresh.jsonl" "$repo/sub" "Load repo-local-stack first")"
 check "'Skills: none apply' is allowed"             allow "$(decision "$tmp/fresh.jsonl" "$repo" "Skills: none apply. Fix it")"

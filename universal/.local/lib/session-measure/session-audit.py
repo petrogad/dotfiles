@@ -185,7 +185,6 @@ def guess_repo(cwd):
 
 def first_trigger(rule, a, is_main):
     """Position of the first event in this agent that fires the rule, with the reason, or None."""
-    spawned = 0
     for i, ev in enumerate(a['events']):
         if ev[0] == 'prompt' and is_main and rule.get('prompt_regex') and re.search(rule['prompt_regex'], ev[1], re.I):
             # The skill is due before the first real action after the prompt, not before the prompt.
@@ -193,10 +192,6 @@ def first_trigger(rule, a, is_main):
             return nxt, 'prompt matched /' + rule['prompt_regex'] + '/'
         if ev[0] != 'tool':
             continue
-        if ev[1] == 'Agent':
-            spawned += 1
-            if is_main and rule.get('agents_spawned_gte') and spawned >= rule['agents_spawned_gte']:
-                return i, f'spawned agent #{spawned}'
         if rule.get('tool_input_regex') and re.search(rule['tool_input_regex'], ev[1] + ' ' + ev[2], re.I):
             return i, 'tool call matched /' + rule['tool_input_regex'] + '/'
     return None
