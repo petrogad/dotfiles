@@ -19,8 +19,7 @@ LOG="${AGENT_SYNC_LOG:-$HOME/.local/state/agent-sync.log}"
 MAX_MB="${AGENT_SYNC_MAX_MB:-10}"
 
 # Nobody is there to answer a prompt, and a git that waits for one holds the lock for good.
-# (ssh needs no setting: without a terminal it fails instead of asking.)
-export GIT_TERMINAL_PROMPT=0
+export GIT_TERMINAL_PROMPT=0 SSH_ASKPASS_REQUIRE=never
 
 mkdir -p "$(dirname "$LOG")"
 log() { printf '%s agent-sync: %s\n' "$(date '+%Y-%m-%dT%H:%M:%S')" "$1" >>"$LOG"; }
@@ -83,9 +82,8 @@ sync_dir() {
 
   # Rebase onto what was fetched, except over a merge commit that is not pushed yet: a rebase drops
   # it, with whatever was resolved in it, and replays the older edits on top of newer ones.
-  if git merge-base --is-ancestor origin/main HEAD; then
-    :
-  elif [ -n "$(git rev-list -n1 --merges origin/main..HEAD)" ] || ! git rebase -q origin/main >>"$LOG" 2>&1; then
+  # --fork-point: a commit someone force-pushed away (a leaked file, say) must not come back.
+  if [ -n "$(git rev-list -n1 --merges origin/main..HEAD)" ] || ! git rebase -q --fork-point origin/main >>"$LOG" 2>&1; then
     git rebase --abort >/dev/null 2>&1 || true
     # A rebase also replays every small sync commit, and a halfway state can conflict where the
     # end result does not. Compare the end results before giving up.

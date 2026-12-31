@@ -116,4 +116,15 @@ at "$work/c2" draft; git -C "$work/c2" push -q origin main
 "$sync" "$work/c"
 check "the newer remote text survives the next run" '[ "$(git -C "$work/c.git" show main:doc.md)" = draft ] && [ "$(git -C "$work/c" rev-parse HEAD)" = "$(git -C "$work/c.git" rev-parse main)" ]'
 
+# 9. A commit force-pushed away from the remote stays away, with and without newer work on both sides.
+drop() { git -C "$work/c2" fetch -q; git -C "$work/c2" reset -q --hard origin/main; at "$work/c2" leaked; git -C "$work/c2" push -q origin main; "$sync" "$work/c"
+  git -C "$work/c2" reset -q --hard HEAD~1; }
+drop; git -C "$work/c2" push -q --force origin main
+"$sync" "$work/c"
+check "a removed commit is not pushed back" '[ -z "$(git -C "$work/c.git" log --format=%s main | grep leaked)" ] && [ "$(git -C "$work/c" rev-parse HEAD)" = "$(git -C "$work/c.git" rev-parse main)" ]'
+drop; echo new > "$work/c2/new.md"; git -C "$work/c2" add -A; git -C "$work/c2" commit -qm new; git -C "$work/c2" push -q --force origin main
+echo mine > "$work/c/mine.md"
+"$sync" "$work/c"
+check "nor when both sides have newer work, which is kept" '[ -z "$(git -C "$work/c.git" log --format=%s main | grep leaked)" ] && git -C "$work/c.git" cat-file -e main:new.md && git -C "$work/c.git" cat-file -e main:mine.md'
+
 exit "$fail"
