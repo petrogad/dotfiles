@@ -3,7 +3,7 @@ DOTFILES := $(CURDIR)
 PRIVATE ?= $(abspath $(DOTFILES)/../dotfiles-private)
 UNAME := $(shell uname -s)
 
-.PHONY: init osx linux update universal-dots zshrc zshenv repo-config osx-dots ssh-config agents private agent-sync agent-workspace claude antigravity tpm homebrew apt-packages backup bootstrap karabiner
+.PHONY: init osx linux update universal-dots zshrc zshenv repo-config osx-dots ssh-config agents private agent-sync agent-workspace claude antigravity tpm homebrew apt-packages backup bootstrap karabiner aerospace-login
 
 # Bootstrap: ensure stow is installed before anything else
 bootstrap:
@@ -115,6 +115,19 @@ osx-dots:
 		echo "          Move it aside and re-run to use the shared LinearMouse config."; \
 	fi; \
 	stow --restow --no-folding --ignore ".DS_Store" $${own:+--ignore "$$own"} --target="$(HOME)" --dir="$(DOTFILES)" osx
+
+# Opt-in, not part of `osx`: start AeroSpace at login on this Mac. The shared
+# .aerospace.toml has start-at-login = false, and with that off AeroSpace removes
+# its own login item each time it opens, so this is a LaunchAgent instead. It
+# also opens AeroSpace now. To undo, delete the plist it installs.
+aerospace-login:
+	@[ -d /Applications/AeroSpace.app ] || { echo "aerospace-login: AeroSpace is not installed here (make init)."; exit 1; }; \
+	dst="$(HOME)/Library/LaunchAgents/com.pete.aerospace.plist"; domain="gui/$$(id -u)"; \
+	mkdir -p "$(HOME)/Library/LaunchAgents" && \
+	cp "$(DOTFILES)/extra/launchd/com.pete.aerospace.plist" "$$dst" || exit 1; \
+	launchctl bootout "$$domain/com.pete.aerospace" 2>/dev/null || true; \
+	launchctl bootstrap "$$domain" "$$dst" && \
+	echo "aerospace-login: AeroSpace now starts at login (undo: delete $$dst)."
 
 # ~/.ssh/config belongs to the machine (host aliases differ per machine), so
 # the repo ships only ~/.ssh/config.d/*.conf and this target makes the

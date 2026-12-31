@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Installed only by `make aerospace-login`, on a Mac that should start
+     AeroSpace at login. -->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.pete.aerospace</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/bin/open</string>
+        <string>-a</string>
+        <string>AeroSpace</string>
+    </array>
+    <key>RunAtLoad</key><true/>
+</dict>
+</plist>

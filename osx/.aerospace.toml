@@ -12,8 +12,9 @@ after-startup-command = [
      'exec-and-forget borders active_color=0xffa6e3a1 inactive_color=0xffa6adc8 width=5.0'
 ]
 
-# Start AeroSpace at login
-start-at-login = true
+# Every Mac shares this file and most shouldn't start AeroSpace by themselves.
+# On one that should, run `make aerospace-login` once in the dotfiles repo.
+start-at-login = false
 
 # Normalizations. See: https://nikitabobko.github.io/AeroSpace/guide#normalization
 enable-normalization-flatten-containers = true
