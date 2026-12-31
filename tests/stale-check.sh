@@ -44,6 +44,10 @@ mkdir -p "$HOME/agents/.git" && touch "$HOME/agents/.git/agent-sync-ok"
 run; check "silent when ~/agents synced just now" '[ -z "$out" ]'
 touch -t 202601020304 "$HOME/agents/.git/agent-sync-ok"
 run; check "says since when ~/agents has not synced" '[[ "$out" == *"not synced since 2026-01-02 03:04"* ]]'
+mkdir -p "$HOME/.local/state"
+printf '%s\n' "1 agent-sync: $HOME/agents: rebase conflict" "2 agent-sync: $priv: sync ok" > "$HOME/.local/state/agent-sync.log"
+run; check "gives the reason for ~/agents, not another repo's sync ok" '[[ "$out" == *"rebase conflict" && "$out" != *"sync ok"* ]]'
+check "names the command that checks again" '[[ "$out" == *"run: agent-sync; $HOME/.claude/hooks/stale-check "* ]]'
 rm -r "$HOME/agents"
 run; check "silent on a branch" '[ -z "$out" ]'
 

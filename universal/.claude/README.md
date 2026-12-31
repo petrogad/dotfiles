@@ -36,7 +36,8 @@ the hook reminds the agent to name it, and says nothing once it has one. A no-op
 On `SessionStart`, says when this machine is working from old files: `~/agents` has not synced for
 six hours, this repo is behind `main`, or an instructions file was pulled but not built with `make
 agents`. `agent-sync` leaves the facts behind (`~/agents/.git/agent-sync-ok`, touched on every
-successful sync, and a fetched `origin/main`), so the hook uses no network. Silent when all is
+successful sync, and a fetched `origin/main`), so the hook uses no network. A machine that just woke
+up looks stale too, so the agent runs `agent-sync` once more before it says so. Silent when all is
 current; the repo part also when the checkout is on a branch. Self-check: `bash tests/stale-check.sh`.
 
 ## `hooks/skill-gate`

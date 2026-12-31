@@ -82,6 +82,8 @@ sync_dir() {
 
   # A merge made by hand to end a conflict, and not pushed yet: a rebase would drop it, with whatever
   # was resolved in it. Push it when it already holds the remote as it is now, else leave it alone.
+  # shortcut: a commit force-pushed away is known only from the reflog, which git keeps 30 days; raise
+  # gc.reflogExpireUnreachable if a merge ever waits longer than that.
   local fork
   fork="$(git merge-base --fork-point origin/main HEAD 2>/dev/null || true)"
   if [ -n "$(git rev-list -n1 --merges HEAD ^origin/main ${fork:+"^$fork"})" ]; then

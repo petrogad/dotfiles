@@ -116,7 +116,7 @@ leak at "$c2" leaked; rewind; at "$c" edited; "$sync" "$c"
 check "removed commit that a local edit builds on: stops, keeps the edit" 'gone && [ "$(cat "$c/state.md")" = edited ]'
 git -C "$c" reset -q --hard "$keep"; "$sync" "$c"
 leak at "$c2" leaked; rewind
-git -C "$c" checkout -q -b side; at "$c" side side.md; git -C "$c" checkout -q main; at "$c" more more.md; git -C "$c" merge -q --no-edit side; "$sync" "$c"
-check "removed commit under a merge made here: stops, keeps the merge" 'gone && [ -e "$c/side.md" ] && [ -e "$c/more.md" ]'
+git -C "$c" checkout -q -b side; at "$c" side side.md; git -C "$c" checkout -q main; at "$c" more more.md; git -C "$c" merge -q --no-edit side; mine="$(git -C "$c" rev-parse HEAD)"; "$sync" "$c"
+check "removed commit under a merge made here: stops, keeps the merge" 'gone && [ "$(git -C "$c" rev-parse HEAD)" = "$mine" ]'
 
 exit "$fail"
