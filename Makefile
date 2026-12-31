@@ -105,10 +105,11 @@ endif
 osx: zshrc zshenv universal-dots repo-config private agents osx-dots ssh-config karabiner tpm claude antigravity agent-workspace agent-sync
 
 # A linearmouse.json that is a real file is this machine's own mouse tuning, so
-# it stays and everything else in osx/ is linked around it.
+# it stays and everything else in osx/ is linked around it. Not when its folder
+# is a link (an old folded stow): the file seen through that is the repo's.
 osx-dots:
 	@lm="$(HOME)/.config/linearmouse/linearmouse.json"; own=""; \
-	if [ -e "$$lm" ] && [ ! -L "$$lm" ]; then \
+	if [ -e "$$lm" ] && [ ! -L "$$lm" ] && [ ! -L "$$(dirname "$$lm")" ]; then \
 		own='linearmouse\.json'; \
 		echo "osx-dots: $$lm exists and is not a symlink — leaving it alone."; \
 		echo "          Move it aside and re-run to use the shared LinearMouse config."; \
