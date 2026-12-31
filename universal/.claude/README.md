@@ -1,7 +1,7 @@
 # Claude Code dotfiles
 
 Stowed bits of `~/.claude/`: the hook scripts below, the agent definitions and saved workflow at the end, and the status line. `make claude` (run by `make osx` / `make linux`)
-registers the hooks and the status line in `~/.claude/settings.json`; the agents and workflow need only the stow. That file is never stowed because it holds
+registers the hooks and the status line in `~/.claude/settings.json`, and keeps transcripts for at least 365 days (`cleanupPeriodDays`; Claude Code's default is 30); the agents and workflow need only the stow. That file is never stowed because it holds
 per-machine state such as `enabledPlugins`, so the target merges its entries in with
 `extra/claude/merge-hooks.jq` and leaves every other hook alone. It is idempotent, keeps the
 previous file as `settings.json.bak`, and skips a file that isn't valid JSON.

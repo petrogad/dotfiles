@@ -3,7 +3,7 @@ DOTFILES := $(CURDIR)
 PRIVATE ?= $(abspath $(DOTFILES)/../dotfiles-private)
 UNAME := $(shell uname -s)
 
-.PHONY: init osx linux update universal-dots zshrc zshenv repo-config osx-dots ssh-config agents private agent-sync agent-workspace claude tpm homebrew apt-packages backup bootstrap karabiner
+.PHONY: init osx linux update universal-dots zshrc zshenv repo-config osx-dots ssh-config agents private agent-sync agent-workspace claude antigravity tpm homebrew apt-packages backup bootstrap karabiner
 
 # Bootstrap: ensure stow is installed before anything else
 bootstrap:
@@ -102,7 +102,7 @@ init:
 	@exit 1
 endif
 
-osx: zshrc zshenv universal-dots repo-config private agents osx-dots ssh-config karabiner tpm claude agent-workspace agent-sync
+osx: zshrc zshenv universal-dots repo-config private agents osx-dots ssh-config karabiner tpm claude antigravity agent-workspace agent-sync
 
 osx-dots:
 	stow --restow --no-folding --ignore ".DS_Store" --target="$(HOME)" --dir="$(DOTFILES)" osx
@@ -125,7 +125,7 @@ ssh-config:
 		echo "ssh-config: added '$(SSH_INCLUDE)' to the top of $$c."; \
 	fi
 
-linux: zshrc zshenv universal-dots repo-config private agents tpm claude agent-workspace agent-sync
+linux: zshrc zshenv universal-dots repo-config private agents tpm claude antigravity agent-workspace agent-sync
 
 universal-dots:
 	stow --restow --no-folding --ignore ".DS_Store" --target="$(HOME)" --dir="$(DOTFILES)" universal
@@ -339,8 +339,9 @@ agent-sync:
 agent-workspace:
 	@"$(DOTFILES)/universal/.local/bin/agent-workspace-init"
 
-# Merge this repo's Claude Code hooks into ~/.claude/settings.json, which is
-# never stowed (it holds per-machine state such as enabledPlugins). Adds the
+# Merge this repo's Claude Code hooks, status line and transcript retention into
+# ~/.claude/settings.json, which is never stowed (it holds per-machine state
+# such as enabledPlugins). Adds the
 # tmux-agent-mgr forwarder for every event the plugin's hooks.json lists (none
 # if TPM hasn't installed it yet, so run after `tpm`) plus the macOS banner, and
 # leaves every other hook alone; see extra/claude/merge-hooks.jq. A settings
@@ -359,9 +360,25 @@ claude:
 	[ "$$agentmgr" = /dev/null ] && echo "claude: tmux-agent-mgr not installed — wiring the banner only (re-run after make tpm)."; \
 	tmp="$$(mktemp)"; \
 	if jq --slurpfile agentmgr "$$agentmgr" -f "$(DOTFILES)/extra/claude/merge-hooks.jq" "$$settings" > "$$tmp"; then \
-		cmp -s "$$tmp" "$$settings" || { cp "$$settings" "$$settings.bak"; mv "$$tmp" "$$settings"; echo "claude: hooks merged into $$settings (previous copy: settings.json.bak)."; }; \
+		cmp -s "$$tmp" "$$settings" || { cp "$$settings" "$$settings.bak"; mv "$$tmp" "$$settings"; echo "claude: settings merged into $$settings (previous copy: settings.json.bak)."; }; \
 	fi; \
 	rm -f "$$tmp"
+
+# Keep every Antigravity CLI prompt: when historySize is unset, agy trims its
+# prompt history to 2000 entries on exit. agy rewrites this settings file itself,
+# so merge the key in rather than stow the file. Codex needs no equivalent: it
+# has no history limit.
+antigravity:
+	@command -v jq >/dev/null 2>&1 || { echo "antigravity: jq not installed (make init) — skipping."; exit 0; }; \
+	settings="$(HOME)/.gemini/antigravity-cli/settings.json"; mkdir -p "$$(dirname "$$settings")"; \
+	[ -f "$$settings" ] || echo '{}' > "$$settings"; \
+	if ! jq -e 'type == "object"' "$$settings" >/dev/null 2>&1; then \
+		echo "antigravity: $$settings is not a JSON object — leaving it alone."; exit 0; \
+	fi; \
+	[ "$$(jq .historySize "$$settings")" = -1 ] && exit 0; \
+	merged="$$(jq '.historySize = -1' "$$settings")" && cp "$$settings" "$$settings.bak" && \
+	printf '%s\n' "$$merged" > "$$settings" && \
+	echo "antigravity: prompt history limit lifted in $$settings (previous copy: settings.json.bak)."
 
 # Clone TPM if missing, then install the plugins listed in @tpm_plugins.
 # install_plugins reads @tpm_plugins + TMUX_PLUGIN_MANAGER_PATH from the running
