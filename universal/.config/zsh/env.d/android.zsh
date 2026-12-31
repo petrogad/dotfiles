@@ -9,7 +9,7 @@ if [[ -d "$HOME/Android/Sdk" ]]; then
   # PREPENDED so the SDK's own platform-tools wins over a distro `adb`. Debian
   # ships 34.x while the SDK here is 37.x; mixing an old adb with a new device
   # gives "adb server version doesn't match this client" and nothing works.
-  path=("$ANDROID_HOME/platform-tools" "$ANDROID_HOME/cmdline-tools/latest/bin" $path)
+  path=("$ANDROID_HOME/platform-tools" "$ANDROID_HOME/cmdline-tools/latest/bin" "${(@)path:#}")
 fi
 
 # Gradle resolves the JDK from JAVA_HOME before falling back to PATH, and the

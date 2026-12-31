@@ -1,0 +1,33 @@
+#!/bin/sh
+# Claude Code SessionStart hook: say when this machine's agent setup or its ~/agents is stale.
+#
+# agent-sync runs unattended, so when it cannot sync ~/agents only its log knows, and handoffs
+# written here stop reaching the other machines. Six hours is 24 missed runs. A machine that only just
+# woke up looks the same, so one more run comes before bothering the user.
+ok="$HOME/agents/.git/agent-sync-ok"
+if [ -n "$(find "$ok" -mmin +360 2>/dev/null)" ]; then
+  why="$(grep -F "$HOME/agents" "$HOME/.local/state/agent-sync.log" 2>/dev/null | tail -n 1)"
+  echo "stale-check: ~/agents has not synced since $(date -r "$ok" '+%Y-%m-%d %H:%M'). Handoffs and plans here may be old, and ones written here do not reach the other machines. Before your first reply run: agent-sync; $0 — if this line comes back, tell the user in one line and offer to fix it; if not, say nothing. Last log line for ~/agents: ${why:-none}"
+fi
+
+# Instructions, skills and hooks only change here after `make update`, and nothing used to say when
+# that was overdue. No network: agent-sync fetches every 15 minutes, this compares. Silent when
+# current, so an up-to-date machine pays no context for it.
+repo="$(git -C "$(dirname "$(readlink -f "$0")")" rev-parse --show-toplevel 2>/dev/null)" || exit 0
+[ "$(git -C "$repo" symbolic-ref --short -q HEAD)" = main ] || exit 0
+
+behind="$(git -C "$repo" rev-list --count HEAD..origin/main 2>/dev/null)" || exit 0
+if [ "$behind" -gt 0 ]; then
+  echo "stale-check: this machine's agent instructions, skills and hooks are $behind commits behind main (last updated $(git -C "$repo" log -1 --format=%cd --date=short)). Tell the user in one line in your first reply and offer to run: make -C $repo update"
+  exit 0
+fi
+
+# Pulled but not rebuilt, e.g. after agent-sync pulled the private overlay.
+built="$HOME/.agents/AGENTS.md"
+for src in "$repo/universal/.agents/AGENTS.md" "$(dirname "$repo")/dotfiles-private/agents/AGENTS.md"; do
+  if [ -f "$src" ] && [ "$src" -nt "$built" ]; then
+    echo "stale-check: $src is newer than the instructions agents read on this machine. Run: make -C $repo agents"
+    exit 0
+  fi
+done
+exit 0

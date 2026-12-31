@@ -31,6 +31,15 @@ nobody owns, gets the 20-minute rename cooldown cleared, since that cooldown bel
 session's topic; resume and compact keep it. While the window still has its default shell name,
 the hook reminds the agent to name it, and says nothing once it has one. A no-op outside tmux.
 
+## `hooks/stale-check`
+
+On `SessionStart`, says when this machine is working from old files: `~/agents` has not synced for
+six hours, this repo is behind `main`, or an instructions file was pulled but not built with `make
+agents`. `agent-sync` leaves the facts behind (`~/agents/.git/agent-sync-ok`, touched on every
+successful sync, and a fetched `origin/main`), so the hook uses no network. A machine that just woke
+up looks stale too, so the agent runs `agent-sync` once more before it says so. Silent when all is
+current; the repo part also when the checkout is on a branch. Self-check: `bash tests/stale-check.sh`.
+
 ## `hooks/skill-gate`
 
 On `PreToolUse` for the `Agent` tool, enforces one thing the agent instructions already ask for. In a

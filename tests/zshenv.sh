@@ -53,4 +53,18 @@ check "non-interactive zsh -c loads env.d exports" "loaded-ok" "$val"
 has_local=$(HOME="$h3" ZDOTDIR="$h3" zsh -c 'case ":$PATH:" in *":$HOME/.local/bin:"*) echo yes ;; *) echo no ;; esac')
 check "non-interactive zsh -c includes ~/.local/bin on PATH" "yes" "$has_local"
 
+# 5. One-string commands (ssh, zsh -c) pass an unmatched glob on; scripts keep zsh's error.
+val=$(cd "$h3" && HOME="$h3" ZDOTDIR="$h3" zsh -c 'echo --include=*.nope' 2>&1 || true)
+check "zsh -c passes an unmatched glob on" "--include=*.nope" "$val"
+echo 'echo --include=*.nope' > "$h3/script.zsh"
+val=$(cd "$h3" && HOME="$h3" ZDOTDIR="$h3" zsh script.zsh >/dev/null 2>&1 && echo passed || echo stopped)
+check "a zsh script still stops on an unmatched glob" "stopped" "$val"
+val=$(HOME="$h3" ZDOTDIR="$h3" zsh -c 'echo $?')
+check "zshenv leaves no failure status behind" "0" "$val"
+
+# 6. Loaded again under SH_WORD_SPLIT, as agent shells do: a PATH entry with a space stays whole,
+#    and an empty one (which means the current directory) is dropped.
+val=$(HOME="$h3" ZDOTDIR="$h3" zsh -c 'setopt SH_WORD_SPLIT; PATH="/a b/c::/usr/bin:/bin"; . "$HOME/.config/zsh/zshenv"; case ":$PATH:" in *::*) echo empty ;; *":/a b/c:"*) echo whole ;; *) echo split ;; esac')
+if [ -d /opt/homebrew/bin ]; then check "PATH survives a second load" "whole" "$val"; fi
+
 [ "$fails" -eq 0 ] && echo "all passed" || { echo "$fails failed"; exit 1; }

@@ -7,7 +7,7 @@ typeset -U path PATH
 # Homebrew (macOS Apple Silicon / Intel) and user-local bin for non-interactive
 # shells that never read ~/.zprofile or ~/.zshrc.
 for _dir in /opt/homebrew/bin /opt/homebrew/sbin; do
-  [[ -d "$_dir" ]] && path=("$_dir" $path)
+  [[ -d "$_dir" ]] && path=("$_dir" "${(@)path:#}")
 done
 [[ -d "$HOME/.local/bin" ]] && path+=("$HOME/.local/bin")
 unset _dir
@@ -20,3 +20,9 @@ for _f in ~/.config/zsh/env.d/*.zsh(N); do
   . "$_f"
 done
 unset _f
+
+# Commands sent as one string (`ssh host 'grep --include=*.ts …'`, `zsh -c`) are nearly always
+# written for bash, where a glob that matches nothing is passed on instead of ending the command.
+# Scripts and interactive shells keep zsh's error.
+[[ -n "${ZSH_EXECUTION_STRING-}" && ! -o interactive ]] && setopt NO_NOMATCH
+:
