@@ -10,6 +10,7 @@ Format: `YYYY-MM-DD — short description`. Group related changes under one date
 - **`make osx` keeps a machine's own LinearMouse config.** When `~/.config/linearmouse/linearmouse.json` is a real file, `osx-dots` leaves it alone with a notice and links the rest of `osx/`. Before, stow refused the whole package, so `make osx` stopped there and never reached the later steps. New self-check `tests/osx-dots.sh`.
 - **Agents put UX first.** "Writing code" in `universal/.agents/AGENTS.md` opens with a rule against trading away user experience, polish or data safety to keep a change smaller.
 - **New machines keep agent history for at least a year.** `make claude` sets `cleanupPeriodDays` to 365 in `~/.claude/settings.json` (Claude Code deletes transcripts after 30 days when it is unset) and leaves a longer value alone. New `make antigravity` target, run by `make osx` / `make linux`, sets `historySize` to -1 in `~/.gemini/antigravity-cli/settings.json` (when unset, `agy` trims prompt history to 2000 entries on exit). Codex has no history limit to set. New self-check `tests/agent-history.sh`.
+- **`secret-guard` reads what a command runs, not what it mentions.** A search pattern, a commit message or a quoted heredoc that names a blocked command passes; `ssh host '<blocked command>'` and `bash -c` are now caught. New `tests/secret-guard.sh`.
 
 ## 2026-12-09
 

@@ -108,7 +108,9 @@ Three guards, each for a different way a secret leaks.
   `op item get --reveal`, `sops -d/--decrypt/decrypt`, `age -d`. Running a program with secrets
   (`sudsy run`, `op run`, `sops exec-env`) stays allowed. It denies rather than asks, because the
   docs don't promise that an "ask" still prompts in bypass-permissions mode. It matches command
-  text, so a wrapper script or alias gets past it.
+  text, so a wrapper script or alias gets past it. Text that is only data passes (a search pattern,
+  a commit message, a quoted heredoc), unless the command hands it to another shell (`ssh`,
+  `bash -c`). Self-check: `bash tests/secret-guard.sh`.
 - **`~/.codex/rules/secrets.rules`** (stowed from `universal/.codex/rules`) is the same list as
   Codex `forbidden` prefix rules.
 
