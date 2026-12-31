@@ -104,8 +104,17 @@ endif
 
 osx: zshrc zshenv universal-dots repo-config private agents osx-dots ssh-config karabiner tpm claude antigravity agent-workspace agent-sync
 
+# A linearmouse.json that is a real file is this machine's own mouse tuning, so
+# it stays and everything else in osx/ is linked around it. Not when its folder
+# is a link (an old folded stow): the file seen through that is the repo's.
 osx-dots:
-	stow --restow --no-folding --ignore ".DS_Store" --target="$(HOME)" --dir="$(DOTFILES)" osx
+	@lm="$(HOME)/.config/linearmouse/linearmouse.json"; own=""; \
+	if [ -e "$$lm" ] && [ ! -L "$$lm" ] && [ ! -L "$$(dirname "$$lm")" ]; then \
+		own='linearmouse\.json'; \
+		echo "osx-dots: $$lm exists and is not a symlink — leaving it alone."; \
+		echo "          Move it aside and re-run to use the shared LinearMouse config."; \
+	fi; \
+	stow --restow --no-folding --ignore ".DS_Store" $${own:+--ignore "$$own"} --target="$(HOME)" --dir="$(DOTFILES)" osx
 
 # ~/.ssh/config belongs to the machine (host aliases differ per machine), so
 # the repo ships only ~/.ssh/config.d/*.conf and this target makes the
