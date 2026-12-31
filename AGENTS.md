@@ -17,6 +17,7 @@ make backup    # snapshot existing real files in $HOME to ~/dotfiles-backup/<tim
 make init      # install packages: brew bundle (macOS) or apt-get (Linux). Bootstraps stow if missing.
 make osx       # stow universal/ + osx/, copy karabiner.json, run hammerspoon-pre-dots
 make linux     # stow universal/ + linux/
+make aerospace-login  # opt-in, once per Mac: start AeroSpace at login (off by default)
 make agent-workspace  # clone or adopt ~/agents onto its private remote (both osx and linux run it)
 make update    # pull this repo and the private one, re-run osx/linux, show both statuses
 ```
