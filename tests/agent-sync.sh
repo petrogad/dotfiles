@@ -70,4 +70,25 @@ check "only the named dir synced" '[ -n "$(git -C "$HOME/agents" status --porcel
 check "missing dir logged" 'grep -q "nope is not a git repo" "$AGENT_SYNC_LOG"'
 check "later dir still synced" '[ -z "$(git -C "$HOME/agents" status --porcelain)" ]'
 
+# 5. Two local commits on a line the remote changed to the same end result: a rebase conflicts
+#    halfway, a merge does not.
+a="$HOME/agents" ok="$HOME/agents/.git/agent-sync-ok"
+git clone -q "$work/agents.git" "$work/other"
+remote() { git -C "$work/other" pull -q; echo "$1" > "$work/other/state.md"; git -C "$work/other" add -A; git -C "$work/other" commit -q -m "$1"; git -C "$work/other" push -q origin main; }
+remote start; "$sync" "$a"
+for v in half end; do echo $v > "$a/state.md"; git -C "$a" commit -qam $v; done
+remote end
+touch -t 202601010000 "$ok"
+"$sync" "$a"
+check "merged where a rebase conflicts" 'grep -q "merged after a rebase conflict" "$AGENT_SYNC_LOG" && [ "$(git -C "$a" rev-parse HEAD)" = "$(git -C "$work/agents.git" rev-parse main)" ]'
+check "a sync updates the marker" '[ -z "$(find "$ok" -mmin +5)" ]'
+
+# 6. A real conflict: nothing lost, nothing half-merged, and the marker keeps its age.
+echo mine > "$a/state.md"; git -C "$a" commit -qam mine
+remote theirs
+touch -t 202601010000 "$ok"
+"$sync" "$a"
+check "conflict leaves the local commit and a clean tree" '[ "$(cat "$a/state.md")" = mine ] && [ -z "$(git -C "$a" status --porcelain)" ] && [ ! -e "$a/.git/MERGE_HEAD" ]'
+check "the marker stays old" '[ -n "$(find "$ok" -mmin +5)" ]'
+
 exit "$fail"

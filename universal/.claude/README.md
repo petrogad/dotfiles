@@ -31,12 +31,13 @@ nobody owns, gets the 20-minute rename cooldown cleared, since that cooldown bel
 session's topic; resume and compact keep it. While the window still has its default shell name,
 the hook reminds the agent to name it, and says nothing once it has one. A no-op outside tmux.
 
-## `hooks/dotfiles-behind`
+## `hooks/stale-check`
 
-On `SessionStart`, says when this machine's agent setup is older than `main`: N commits behind, or
-pulled but not rebuilt with `make agents`. It compares with what `agent-sync` last fetched, so it
-uses no network. Silent when current, and when the checkout is on a branch. Self-check:
-`bash tests/dotfiles-behind.sh`.
+On `SessionStart`, says when this machine is working from old files: `~/agents` has not synced for
+six hours, this repo is behind `main`, or an instructions file was pulled but not built with `make
+agents`. `agent-sync` leaves the facts behind (`~/agents/.git/agent-sync-ok`, touched on every
+successful sync, and a fetched `origin/main`), so the hook uses no network. Silent when all is
+current; the repo part also when the checkout is on a branch. Self-check: `bash tests/stale-check.sh`.
 
 ## `hooks/skill-gate`
 

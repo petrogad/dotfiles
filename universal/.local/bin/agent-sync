@@ -2,7 +2,7 @@
 # agent-sync — sync ~/agents, and the private dotfiles repo, with their private
 # GitHub remotes via git. The timer runs it with no arguments; pass directories
 # to sync those instead. It also fetches (never pulls or pushes) the public
-# dotfiles repo it is stowed from, so the dotfiles-behind hook can tell when this
+# dotfiles repo it is stowed from, so the stale-check hook can tell when this
 # machine runs old instructions.
 # Safe unattended (launchd / systemd timer): quiet no-op when offline, locked,
 # paused, mid-conflict, or (for a repo other than ~/agents) not on main. What
@@ -17,6 +17,9 @@ export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$PATH"
 LOCK_DIR="${TMPDIR:-/tmp}/agent-sync.lock"
 LOG="${AGENT_SYNC_LOG:-$HOME/.local/state/agent-sync.log}"
 MAX_MB="${AGENT_SYNC_MAX_MB:-10}"
+
+# Nobody is there to answer a prompt, and a git that waits for one holds the lock for good.
+export GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="${GIT_SSH_COMMAND:-ssh -o BatchMode=yes -o ConnectTimeout=15}"
 
 mkdir -p "$(dirname "$LOG")"
 log() { printf '%s agent-sync: %s\n' "$(date '+%Y-%m-%dT%H:%M:%S')" "$1" >>"$LOG"; }
@@ -33,6 +36,10 @@ sync_dir() {
   local dir="$1"
   [ -d "$dir/.git" ] || { log "$dir is not a git repo; skip"; return 0; }
   cd "$dir"
+
+  # Its age is how long this repo has not synced, for whatever reason: the stale-check hook reads it.
+  local ok=.git/agent-sync-ok
+  [ -e "$ok" ] || touch "$ok"
 
   # agent-workspace-init leaves this behind so a freshly adopted tree is
   # reviewed before its first push. Remove it to start syncing.
@@ -75,11 +82,18 @@ sync_dir() {
 
   if ! git pull -q --rebase origin main >>"$LOG" 2>&1; then
     git rebase --abort >/dev/null 2>&1 || true
-    log "$dir: rebase conflict — local commits kept; resolve manually"
-    return 0
+    # A rebase replays every small sync commit, and a halfway state can conflict where the end
+    # result does not. Compare the end results before giving up.
+    if git merge -q --no-edit origin/main >>"$LOG" 2>&1; then
+      log "$dir: merged after a rebase conflict"
+    else
+      git merge --abort >/dev/null 2>&1 || true
+      log "$dir: conflict — local commits kept, nothing syncs until someone merges origin/main"
+      return 0
+    fi
   fi
 
-  if git push -q origin main >>"$LOG" 2>&1; then log "$dir: sync ok"; else log "$dir: push failed (exit $?)"; fi
+  if git push -q origin main >>"$LOG" 2>&1; then touch "$ok"; log "$dir: sync ok"; else log "$dir: push failed (exit $?)"; fi
 }
 
 # Overlap guard (mkdir is atomic; macOS has no flock).

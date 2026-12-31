@@ -7,7 +7,7 @@ typeset -U path PATH
 # Homebrew (macOS Apple Silicon / Intel) and user-local bin for non-interactive
 # shells that never read ~/.zprofile or ~/.zshrc.
 for _dir in /opt/homebrew/bin /opt/homebrew/sbin; do
-  [[ -d "$_dir" ]] && path=("$_dir" "${path[@]}")
+  [[ -d "$_dir" ]] && path=("$_dir" "${(@)path:#}")
 done
 [[ -d "$HOME/.local/bin" ]] && path+=("$HOME/.local/bin")
 unset _dir

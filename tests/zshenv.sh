@@ -62,4 +62,9 @@ check "a zsh script still stops on an unmatched glob" "stopped" "$val"
 val=$(HOME="$h3" ZDOTDIR="$h3" zsh -c 'echo $?')
 check "zshenv leaves no failure status behind" "0" "$val"
 
+# 6. Loaded again under SH_WORD_SPLIT, as agent shells do: a PATH entry with a space stays whole,
+#    and an empty one (which means the current directory) is dropped.
+val=$(HOME="$h3" ZDOTDIR="$h3" zsh -c 'setopt SH_WORD_SPLIT; PATH="/a b/c::/usr/bin:/bin"; . "$HOME/.config/zsh/zshenv"; case ":$PATH:" in *::*) echo empty ;; *":/a b/c:"*) echo whole ;; *) echo split ;; esac')
+if [ -d /opt/homebrew/bin ]; then check "PATH survives a second load" "whole" "$val"; fi
+
 [ "$fails" -eq 0 ] && echo "all passed" || { echo "$fails failed"; exit 1; }
