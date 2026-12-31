@@ -1,19 +1,13 @@
 #!/usr/bin/env python3
-"""Claude Code PreToolUse hook (matcher "Agent"): make orchestrators load what the
-instructions already tell them to, at the moment it matters.
+"""Claude Code PreToolUse hook (matcher "Agent"): in a repo with its own skills (.agents/skills,
+.claude/skills), a worker brief must name the relevant ones or say "Skills: none apply" (AGENTS.md,
+"Orchestrating subagents"). Workers that ran a repo's stack without its stack skill lost rounds to
+known friction (one repo's local-stack skill, three times).
 
-1. Before a second subagent spawn, the session must have loaded `token-economy` and
-   `agent-docs` (AGENTS.md, "Orchestrating subagents"). Audited 2026-11-11: 5 of 33
-   sessions spawned without them.
-2. In a repo with its own skills (.agents/skills, .claude/skills), a worker brief must name
-   the relevant ones or say "Skills: none apply". Workers that ran a repo's stack without
-   its stack skill lost rounds to known friction (one repo's local-stack skill, three times).
-
-Either refusal is a deny with a reason the agent reads; it loads the skill or fixes the
-brief and re-issues the call. Read-only lookup agents and forks skip rule 2, and so does an
-agent type whose definition preloads skills (`skills:` in its frontmatter, e.g. reviewer). A transcript
-that cannot be parsed is reported on stderr (exit 1, non-blocking) rather than blocking work.
-Self-check: tests/skill-gate.sh
+The refusal is a deny with a reason the agent reads; it fixes the brief and re-issues the call.
+Read-only lookup agents and forks skip the check, and so does an agent type whose definition preloads
+skills (`skills:` in its frontmatter, e.g. reviewer). A hook error is reported on stderr (exit 1,
+non-blocking) rather than blocking work. Self-check: tests/skill-gate.sh
 """
 import json
 import os
@@ -24,10 +18,7 @@ LOOKUP_TYPES = {
     "fork", "Explore", "web-fetch", "claude-code-guide", "statusline-setup",
     "codebase-memory", "codebase-memory-auditor", "codebase-memory-scout",
 }
-REQUIRED = ("token-economy", "agent-docs")
 NONE_APPLY = re.compile(r"skills?\s*:\s*none", re.I)
-SKILL_FILE = re.compile(r"skills/([A-Za-z0-9_.-]+)/SKILL\.md")
-COMMAND = re.compile(r"<command-name>/?([A-Za-z0-9_.:-]+)</command-name>")
 
 
 def deny(reason):
@@ -37,34 +28,6 @@ def deny(reason):
         "permissionDecisionReason": reason,
     }}, sys.stdout)
     sys.exit(0)
-
-
-def session_history(path):
-    """(prior Agent spawns in the main thread, skills loaded) from the transcript."""
-    spawns, loaded = 0, set()
-    with open(path) as f:
-        for line in f:
-            try:
-                row = json.loads(line)
-            except json.JSONDecodeError:
-                continue  # a partially written last line
-            if row.get("isSidechain"):
-                continue
-            content = (row.get("message") or {}).get("content")
-            if isinstance(content, str):
-                loaded.update(n.split(":")[-1] for n in COMMAND.findall(content))
-                continue
-            for part in content or []:
-                if not isinstance(part, dict) or part.get("type") != "tool_use":
-                    continue
-                name, inp = part.get("name"), part.get("input") or {}
-                if name == "Agent":
-                    spawns += 1
-                elif name == "Skill" and inp.get("skill"):
-                    loaded.add(inp["skill"].split(":")[-1])
-                elif name in ("Read", "Bash"):
-                    loaded.update(SKILL_FILE.findall(inp.get("file_path", "") + inp.get("command", "")))
-    return spawns, loaded
 
 
 def repo_skills(cwd):
@@ -149,34 +112,19 @@ def main():
     if event.get("tool_name") != "Agent":
         return
     inp = event.get("tool_input") or {}
-    in_subagent = bool(event.get("agent_id"))
-
-    transcript = event.get("transcript_path")
-    if not in_subagent and transcript and os.path.isfile(transcript):
-        spawns, loaded = session_history(transcript)
-        missing = [s for s in REQUIRED if s not in loaded]
-        if spawns >= 1 and missing:
-            deny(
-                f"skill-gate: this is a second subagent spawn, and {' and '.join(missing)} "
-                f"{'is' if len(missing) == 1 else 'are'} not loaded yet. Load "
-                f"{', '.join(missing)} with the Skill tool (your instructions, \"Orchestrating "
-                "subagents\"), then re-issue this Agent call with a brief that follows them."
-            )
-
     cwd = event.get("cwd") or os.getcwd()
     agent_type = inp.get("subagent_type")
-    if agent_type in LOOKUP_TYPES or (agent_type and preloads_skills(agent_type, cwd)):
-        return
-    skills = repo_skills(cwd)
-    prompt = inp.get("prompt") or ""
-    if skills and not NONE_APPLY.search(prompt) \
-            and not any(n.lower() in prompt.lower() for n in skills):
-        listing = "\n".join(f"- {n}: {d}" for n, d in skills.items())
-        deny(
-            "skill-gate: this repo has its own skills and the brief names none of them. Add the "
-            "ones this worker should load (by name, e.g. \"Load the X skill before Y\"), or write "
-            "\"Skills: none apply\" if none do, then re-issue the call.\n" + listing
-        )
+    if agent_type not in LOOKUP_TYPES and not (agent_type and preloads_skills(agent_type, cwd)):
+        skills = repo_skills(cwd)
+        prompt = inp.get("prompt") or ""
+        if skills and not NONE_APPLY.search(prompt) \
+                and not any(n.lower() in prompt.lower() for n in skills):
+            listing = "\n".join(f"- {n}: {d}" for n, d in skills.items())
+            deny(
+                "skill-gate: this repo has its own skills and the brief names none of them. Add the "
+                "ones this worker should load (by name, e.g. \"Load the X skill before Y\"), or write "
+                "\"Skills: none apply\" if none do, then re-issue the call.\n" + listing
+            )
 
 
 if __name__ == "__main__":

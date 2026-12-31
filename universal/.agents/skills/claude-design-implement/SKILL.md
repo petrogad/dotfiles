@@ -81,41 +81,36 @@ quote the rule and ask, or find where the rule does not apply. Do not silently d
 
 ## 5. Decide who builds, then build
 
-Make the call right after scope is settled, and write it in the handoff with the estimate. Size
-it by the new code to write (contract, service, route, page and their tests), not by files touched:
-one-line caller moves, generated files (migration snapshots, lockfiles) and doc lines do not count.
+Make the call right after scope is settled, and write it in the handoff. Size it by the new code to
+write (contract, service, route, page and their tests), not by files touched: one-line caller moves,
+generated files (migration snapshots, lockfiles) and doc lines do not count.
 
 - **Small** (under about 1,000 new lines, one pattern already in the repo to follow): build in this
-  session. Workers would each pay the entry fee to read the same files. Measured: a page touching
-  24 files but with about 700 new lines cost the least per file of seven pages when built in-session.
+  session. Splitting it only has several agents read the same files.
 - **Larger** (well over 1,000 new lines, or separate API and page work that each need their own
   reading): build through workers, below.
-- **Either way**, past about 150k of your own context, feedback rounds, CI fixes and the
-  PR/merge/deploy watching go to a fresh worker or a fresh session (`/pickup`), not to this one.
-  Watching CI needs the PR number, not the build history.
 
 ### Building through workers; the main session briefs and reviews
 
-Cost is roughly turns times context: every turn re-reads the whole conversation. Measured on three
-pages where the main session built everything itself: 100 to 145 turns, context peaking near 300k,
-about 20M tokens in the main session alone. The main session's job is scope,
-briefs, review and the human; workers read templates and write code.
+The main session's job is scope, briefs, review and the human; workers read templates and write code,
+so its context lasts until the page has shipped.
 
-1. **Write the build brief** into the handoff under `~/agents` (load `token-economy` for the brief
-   template): the settled decisions (do not relitigate), the data table from step 3, the endpoints
-   and contract shape, which existing files to mirror, the tests to write, and the repo docs and
-   skills for the area by path (`AGENTS.md`, `CLAUDE.md`, `docs/agents/`, `.claude/skills/`,
-   `.agents/skills/`), the stack skill first.
-2. **Spawn the workers**, strongest model unless `token-economy` says otherwise, split so no two
-   touch the same file. Typical: one for contract + API + its tests, then one for the page + its
-   tests once the contract exists. Shared files (route tables, nav, registries) stay with you.
+1. **Write the build brief** into the handoff under `~/agents` (what every brief holds is in your
+   instructions, "Orchestrating subagents"): the settled decisions (do not relitigate), the data
+   table from step 3, the endpoints and contract shape, which existing files to mirror, the tests to
+   write, and the repo docs and skills for the area by path (`AGENTS.md`, `CLAUDE.md`,
+   `docs/agents/`, `.claude/skills/`, `.agents/skills/`), the stack skill first.
+2. **Spawn the workers** on the strongest model unless the human named one, split so no two touch
+   the same file, and at the same time when one does not wait for the other's contract. Typical: one
+   for contract + API + its tests, then one for the page + its tests once the contract exists.
+   Shared files (route tables, nav, registries) stay with you.
 3. **Review the diff, not the files.** `git diff --stat`, then the hunks that matter. Do not open
    the templates the workers copied. Re-run the gates they claim (typecheck, the touched tests).
 4. **Human feedback goes to a worker.** After the human's look, brief a fresh worker with the
    requested changes and the files they touch. Edit directly only for a copy or style tweak of a
    few lines.
-5. **Watch your own context.** Past about 150k, commit, update the handoff and continue in a fresh
-   session (`/pickup`) rather than spawning more from a large context.
+5. **Watch your own context.** When it nears its limit, commit, update the handoff and continue in a
+   fresh session (`/pickup`).
 
 Rules every brief carries:
 

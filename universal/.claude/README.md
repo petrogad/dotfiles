@@ -33,12 +33,11 @@ the hook reminds the agent to name it, and says nothing once it has one. A no-op
 
 ## `hooks/skill-gate`
 
-On `PreToolUse` for the `Agent` tool, enforces two things the agent instructions already ask for and
-the 2026-11-11 session audit found skipped. A second subagent spawn is refused until the session has
-loaded `token-economy` and `agent-docs` (by the Skill tool, a slash command or a Read of the
-`SKILL.md`). In a repo with its own skills (`.agents/skills`, `.claude/skills`, or the primary
-worktree's when the session sits at a `clone-for-wt` root), a worker brief that names none of
-them, and doesn't say `Skills: none apply`, is refused with the list of the repo's skills. Forks and
+On `PreToolUse` for the `Agent` tool, enforces one thing the agent instructions already ask for. In a
+repo with its own skills (`.agents/skills`, `.claude/skills`, or the primary worktree's when the
+session sits at a `clone-for-wt` root), a worker brief that names none of them, and doesn't say
+`Skills: none apply`, is refused with the list of the repo's skills. It does not see T3 Code's
+`delegate_task`. Forks and
 read-only lookup agents (Explore, web-fetch, the codebase-memory agents) skip the brief check, and
 so does an agent type whose definition preloads skills (`skills:` in its frontmatter, looked up in
 the repo's `.claude/agents` and then `~/.claude/agents`), such as `reviewer`. A

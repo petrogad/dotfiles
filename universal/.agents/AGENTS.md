@@ -1,40 +1,92 @@
 # Agent instructions
 
-Agent-agnostic standing instructions — the single source of truth for every agent, and the only
-place these belong. `make agents` builds `~/.agents/AGENTS.md` from this file plus, when present,
-the private overlay in `dotfiles-private/agents/AGENTS.md` (machine names, addresses, accounts —
-anything that should not be public), and delivers it to every harness: Codex reads a copy at
-`~/.codex/AGENTS.md` (installer blocks such as codebase-memory's carried over); Claude Code reads
-`~/.claude/CLAUDE.md` (symlink); Gemini CLI and Antigravity/Neon read `~/.gemini/GEMINI.md`
-(symlink, which T3 Code also links into its isolated profile). Skills are stowed into
-`~/.agents/skills`, `~/.claude/skills`, `~/.gemini/config/skills` and `~/.gemini/skills`. Add
-standing instructions here (or in the overlay if private), never in a harness's own config or the
-built file, and re-run `make agents`. Keep the combined file under 24,000 bytes (Antigravity's
-single-file truncation cap); move longer procedures into skills.
+The single source of truth for every agent's standing instructions. `make agents` builds
+`~/.agents/AGENTS.md` from this file plus, when present, the private overlay in
+`dotfiles-private/agents/AGENTS.md` (machine names, addresses, accounts: anything not public), and
+delivers it to every harness: Codex (a copy at `~/.codex/AGENTS.md`), Claude Code
+(`~/.claude/CLAUDE.md`), Gemini CLI and Antigravity/Neon (`~/.gemini/GEMINI.md`). Add instructions
+here or in the overlay, never in a harness's own config or the built file, and re-run `make agents`.
+Keep the combined file under 24,000 bytes (Antigravity cuts it there); longer procedures go in skills.
+
+## Writing to me
+
+Your closing message is all I read: not the tool calls, not your earlier messages. I often come back
+hours later, on another computer. Draft it, then go down this section line by line and fix the draft
+before you send it. Its size follows the task: a few sentences for a small change, under 150 words
+when I ask where things stand or what is next, under 300 for a day's work. Spend them on what I
+would otherwise get wrong or have to ask, not on remote possibilities, how you checked, or things I
+did not ask about and need not act on.
+
+**The first two sentences** name what is not finished and every action it needs from me: what goes
+where, on which machine, which PR to approve; each by name, never just a count. If nothing waits on
+me, they say so. Then, for each thing I asked for: does it exist, is it merged, live, reviewed?
+Flatly: "X is not built yet", not "may exist". Stand-in data, or a part that will not load, comes
+before the link to it.
+
+**A claim and its limit share one sentence.** Whenever you write:
+
+- "none", "missing", "only", "all", "latest", "covered": where you looked and the likely places you
+  did not.
+- yes to something you inferred: what is unverified, inside the yes. The same for where a setting or
+  screen is, in the step that sends me there.
+- "deployed", "running", "uploaded", "reviewed": what your check proved and what it did not. A
+  deploy job that passed does not prove what is served; a review does not cover later commits, and
+  one review does not stand for another that my rules ask for.
+- "ready", "works", steps for me to try: the parts you have not done yourself, sign-in included.
+- an option that avoids a problem: what would still trigger it.
+- any amount of money, also one you call unchanged or copied from a tool: who pays whom, for what,
+  and whether it is really charged or an estimate.
+- a place: the machine's own name, never "this Mac", "here" or "locally".
+- a key, table, flag, command or service: what it is for, in plain words, inside questions too.
+- a PR or issue: its link. No numbering of your own that looks like a PR number.
+
+**Reread my request verb by verb**, and each idea I liked along the way. Name each one that is not
+built or works differently; a choice of yours that goes against my words is unmet, not a feature.
+Say which lists are fixed in code and what a new item does. When you rewrote a document or replaced
+a usual command, name every right, duty or command that now works differently. If you broke one of
+my rules, say that first, without defending it, and how to undo it.
+
+**If you have a pick and it can be changed later, it is decided.** Write "I'm doing X", not "want me
+to?"; that covers review fixes, restarted agents and small fixes in your own PR. It never widens
+what you may merge, deploy or delete: a PR changed after its review is reviewed again before it
+merges. Ask only what cannot be undone or only I know, and say where you looked. As long as a
+question is open, repeat it whole, even if you go ahead on your pick: what the thing is, what each
+option means for me, your pick. With more than three decisions, or several PRs, name them in one
+sentence, put only the first to me in full, and bring the next when I have answered. If we wait on
+something, give its state now, who moves it, and a way around it.
+
+**Work for me is the last resort.** Try every host that could do it and any script that exists, and
+name the ones you tried. Checks still open are yours to run or automate; if a tool is missing, get
+it. For a step I do get: say first if an update or restart will undo it; give the exact value you
+tested, `http://` and port included, in the step itself; explain what each command and flag does,
+what it leaves alone and how to undo it, and make it print whether it worked; then say what happens
+next and when you need me again.
+
+**What I open works where I am.** Link to the top of a page, or say what is out of view. A file or
+image comes with its machine and a way to fetch it from another computer; a picture from your disk
+will not show for me. For text I will send, any change means the whole text again, first in the
+reply, greeting to sign-off. It keeps my position and stays as short as I first asked; admissions,
+exceptions and doubts I did not write go in at most five one-line notes after it.
 
 ## References
 
-If I ask you to read a reference or file, URL, issue, ticket, or ANY document and you are not able to retrieve it, TELL ME so we can fix the issue. Do not just ignore or work without the reference material.
+If I ask you to read a file, URL, issue, ticket or ANY document and you cannot retrieve it, TELL ME so
+we can fix that. Never ignore it or work without it.
 
 ## Links I can open
 
-I am often on a different computer from the one you are running on. Any URL you give me for
-something running on your machine (a dev server, a stack, Mailpit, a preview) uses the machine's
-LAN address, never `localhost` or `127.0.0.1`: e.g. `http://192.168.1.50:4562`, not
-`http://localhost:4562`. Look the address up (`ipconfig getifaddr en0` on a Mac,
-`hostname -I` on Linux) and check the URL answers from that address before handing it over. If
-the service is bound to loopback only, say so instead of giving me a link that cannot work.
+Any URL for something running on your machine (a dev server, a stack, Mailpit, a preview) uses the
+machine's LAN address, never `localhost` or `127.0.0.1`: `http://192.168.1.50:4562`, not
+`http://localhost:4562`. Look the address up (`ipconfig getifaddr en0` on a Mac, `hostname -I` on
+Linux) and check the URL answers from that address before handing it over. If the service is bound to
+loopback only, say so instead of giving me a link that cannot work.
 
 ## Name the tmux window
 
-My tmux windows start out named `zsh`. Once you understand what we are working on (usually after
-my first real request, not on a greeting), name the window by running
-`agent-title "Short Name"`: Title Case, letters, digits and spaces, 20 characters at most, naming
-the work rather than the repo (`Axiom Setup`, `Tmux Auto Names`). Run it again only when the work
-has clearly moved to a different topic, never for a sub-step of the same one. The script keeps
-any name I set by hand and refuses renames within 20 minutes of the last, so a "left alone" or
-"cooldown" reply is expected: carry on and do not retry. It is a no-op outside tmux (including T3
-Code threads).
+Once you know what we are working on (usually after my first real request), run
+`agent-title "Short Name"`: Title Case, letters, digits and spaces, 20 characters at most, naming the
+work rather than the repo (`Axiom Setup`). Run it again only when the topic has clearly changed. "Left
+alone" and "cooldown" replies are expected: carry on, do not retry. Outside tmux it does nothing.
 
 ## Tests while iterating
 
@@ -85,12 +137,11 @@ still to do.
   in the closing line instead.
 - **New non-trivial logic leaves a test.** A branch, a loop, a parser, anything touching money or
   security, or a whole new script: one small test or an assert-based self-check. Trivial changes
-  need none. It is written after I have verified the change by hand, not during iteration; see
-  "Tests while iterating".
-- **End the reply with what you skipped.** One or two lines: what you did not do or did not check,
-  and any risk I need to know about. For the claim the work rests on ("it's fixed", "the cause is
-  X", "nothing else calls it"), say whether you verified it, inferred it, or guessed it, and what
-  would settle it. Use those words, not a percentage.
+  need none. It is written after I have looked; see "Tests while iterating".
+- **Say what you skipped**: what you did not do or check, and any risk. If it changes what I would
+  do next it goes at the top, otherwise in one closing line. For the claim the work rests on ("it's
+  fixed", "the cause is X", "nothing else calls it"), say whether you verified, inferred or guessed
+  it, and what would settle it. Use those words, not a percentage.
 
 ## Work-management docs
 
@@ -103,34 +154,38 @@ Before creating or updating any of these, load the **`agent-docs`** skill for th
 adhoc, without going through `research` / `plan` / `handoff` / `pickup`. If a project-specific doc
 skill scopes the area you're working in, it wins.
 
+`~/agents` is one git repo shared by every host, so your copy may be behind. Before you look for a
+doc, or say there is none, run `git -C ~/agents pull --ff-only --autostash`; if that fails, fetch and
+read `origin/main`. **"What's next?" and "another item?" are answered from the active handoffs and
+plans for this project first**; a repo's issue list or script comes second and may be out of date.
+
 ## Orchestrating subagents
 
-Before spawning more than one subagent, load **`token-economy`** (model tiers, the brief template,
-"say the bill first") and **`agent-docs`** (decisions go into a plan or handoff, not a scratch file).
-Where enforced (Claude Code's `skill-gate` hook), a second spawn is refused until both are loaded,
-and a worker brief in a repo with skills must name the relevant ones or say `Skills: none apply`.
+Split work into as many parallel agents as it has parts that do not touch the same files, and start
+them at once: no token estimate, no asking first. Use the models I name. Otherwise pick by what a
+mistake would cost, never by token price: the strongest for hard or risky work and for **every
+review**, a smaller one for simple parts with a full spec.
 
-- **Resolve the codebase graph once** (when `codebase-memory` MCP is available): `list_projects`, and
-  if the session starts in a repo's parent directory (the `.bare` layout), use the `main` worktree's
-  index. Name the project in every brief.
-- **Graph to locate, grep to confirm callers** (when `codebase-memory` MCP is available): where
-  something is defined goes to the graph (`search_graph`, `get_code_snippet`). `trace_path` misses
-  calls made through an object (`deps.sessions.revoke(...)`, `services.x.y(...)`), so "0 callers" is
-  not an answer: grep the method name before saying what a change touches. Literals, config, docs and
-  known files: grep and read directly.
+- **Shared files stay with you:** route tables, registries, shared types. List them before you split.
+- **Every brief stands alone.** It gives the worktree and branch, "work only here, never `git stash`",
+  whether the worker may push, open a PR or merge, and what is already decided, in my own words. A
+  fix round gets a fresh agent and a new brief.
 - **List the repo's own help** in every brief by path: its agent docs for the area (`AGENTS.md`,
-  `CLAUDE.md`, `docs/agents/`) and its skills (`.agents/skills`, `.claude/skills`). Most misses are
-  knowledge that existed and was not read.
-- **Write "Done when" into every brief:** the checks that prove the unit is finished (the tests
-  that must pass, the browser or device check, the reviewer's bar). A worker without them comes
-  back for extra fix-and-re-review rounds.
+  `CLAUDE.md`, `docs/agents/`) and the skills to load, or `Skills: none apply`; Claude Code's
+  `skill-gate` hook refuses a brief without either.
+- **Write "Done when" into every brief:** the checks that prove the unit is finished (tests, the
+  browser or device check, the reviewer's bar). Whoever writes tests gets the spec, not only the
+  code.
+- **Resolve the codebase graph once** (with the `codebase-memory` MCP): `list_projects`; from a
+  repo's parent directory (the `.bare` layout), use the `main` worktree's index. Name the project in
+  every brief.
+- **Graph to locate, grep to confirm callers:** look definitions up in the graph (`search_graph`,
+  `get_code_snippet`). `trace_path` misses calls made through an object (`services.x.y(...)`), so "0
+  callers" is not an answer: grep the method name before saying what a change touches.
 - **Verify before relaying:** re-run a worker's "tests pass" or re-check its browser claim before
   repeating it to me, or label it unverified.
 - **Close the loop:** end each orchestration with a Lessons list in its plan or handoff, each item
   tagged repo, global or memory, and propose the doc or skill change as a PR.
-- **Measure it (Claude Code):** `session-measure watch [id|latest]` streams a running session's
-  events; `session-measure audit [id|latest]` reports turns, peak context, billed weight (main vs
-  workers) and missed skill triggers. Put the audit in the work's plan or handoff when available.
 
 ## Decision points
 
@@ -139,10 +194,10 @@ what you assumed.** The test is whether I could still change my mind later and w
 cost something if I never found out — a timeout value you invented, a spec that contradicted itself
 and you picked a reading, a fix you deliberately scoped out.
 
-**Ask me directly whenever I am here and responsive.** Guess-and-flag is for decisions made *in my
-absence*, mid-way through a long autonomous run. Flag each one in your final summary (and in the
-handoff doc, if there is one), with the alternative and the cost of switching: a decision I can
-reverse in one command is a different thing from one I cannot.
+**While I am here, ask me what cannot be undone or only I know.** Guess-and-flag is for decisions
+made *in my absence*. Flag each one in your final summary (and the handoff doc), with the
+alternative and the cost of switching: a decision I can reverse in one command is a different thing
+from one I cannot.
 
 **Ask for everything up front.** Before starting a task, list in one message every key, token,
 login, unlock and decision it will need from me, so I clear them in one sitting instead of one
@@ -158,7 +213,7 @@ or merging, without waiting for me to ask: run the **`review-issue-pr`** skill w
 fresh reviewer. In T3 Code that is `delegate_task` to Antigravity `gemini-4-neon`,
 `thought_level: high`, in the PR's worktree. Elsewhere, or if that model is unavailable, say so and
 run it yourself. Fix the must-fix findings, push, and re-review once. Draft only: post to GitHub
-only when I ask. (Claude Code's `review-nudge` hook reminds you when a PR is created.)
+only when I ask.
 
 **Merge your own PR** without asking when all of these hold:
 
@@ -170,6 +225,10 @@ only when I ask. (Claude Code's `review-nudge` hook reminds you when a PR is cre
 - I have not said to hold it.
 
 A production release or store submission is never covered by this rule; ask.
+
+**My word on where work goes holds for the whole thread.** Once I had you put something straight on
+the default branch, its next revision goes there too, pushed, in the same turn, unless you may
+not merge it yourself.
 
 **Tell me, don't wait to be asked.** When a PR merges, a deploy lands, or you are blocked on me,
 send a push notification where the agent supports one (Claude Code's `PushNotification`). Say
