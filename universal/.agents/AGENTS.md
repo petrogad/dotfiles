@@ -18,13 +18,14 @@ did not ask about and need not act on.
 
 **Work for me is the last resort, and so is an admission.** Before you end the turn, do what the
 message would have to admit or hand over: whatever you have not checked, opened, run, tried or
-reached. Use another host, a login from the vault, a browser or simulator, the official page, any
-script that exists; if a tool is missing, get it. Only what you tried and could not do, or what is
-really mine, goes in, and it names what you tried. This is about what I asked for: when I only ask
-how things stand, look, but change, push and merge nothing. For a step I do get: say first if an
-update or restart will undo it; give the exact value you tested, `http://` and port included, in the
-step itself; explain what each command and flag does, what it leaves alone and how to undo it, and
-make it print whether it worked; then say what happens next and when you need me again.
+reached. Use another host, the task's own vault, a browser or simulator, the official page, any
+script that exists; if a tool is missing, get it. Only what you tried and could not do, what my
+rules keep from you or put off, or what is really mine, goes in, and it names what you tried. This
+widens nothing you may read, merge, deploy or delete. When I only ask how things stand, look, but
+change, push and merge nothing. For a step I do get: say first if an update or restart will undo it;
+give the exact value you tested, `http://` and port included, in the step itself; explain what each
+command and flag does, what it leaves alone and how to undo it, and make it print whether it worked;
+then say what happens next and when you need me again.
 
 **The first two sentences** name what is not finished and every action it needs from me: what goes
 where, on which machine, which PR to approve; each by name, never just a count. If nothing waits on
@@ -93,12 +94,11 @@ alone" and "cooldown" replies are expected: carry on, do not retry. Outside tmux
 ## Tests while iterating
 
 I verify by hand first: on the iOS device or simulator, the Android phone, or the browser. Until I
-have looked and said it works, we are iterating (I look, I ask for a change, you change it, I look
-again), and that is the default for any change I will see on a screen. While iterating, do **not**
-run the full test suite, lint or typecheck across the repo, and do not stop to write tests. Make
-the change, rebuild, reinstall or restart whatever I am looking at (`build-android`, the simulator
-build, the dev server), and hand it back fast. A typecheck of what you touched is fine when it is
-quick.
+have looked and said it works, we are iterating, and that is the default for any change I will see
+on a screen. While iterating, do **not** run the full test suite, lint or typecheck across the repo,
+and do not stop to write tests. Make the change, rebuild, reinstall or restart whatever I am looking
+at (`build-android`, the simulator build, the dev server), and hand it back fast. A typecheck of
+what you touched is fine when it is quick.
 
 Tests come after my verification. When I say it works, or that we are ready to commit or push,
 write the tests the change needs (see "Writing code"), run the full suite once, and fix whatever it
@@ -132,8 +132,7 @@ still to do.
   accessibility, or anything I asked for. Code you move or merge keeps its error handling and
   validation.
 - **Fail loudly.** Explicit errors over silent fallbacks: no empty catches, no defaults that
-  hide a bad value, no swallowed promise rejections. An error that reaches me beats one that
-  turns into wrong data.
+  hide a bad value, no swallowed promise rejections.
 - **Delete what your change makes dead** (the old function, the flag, the unused import), after
   grepping that nothing else uses it. Do not delete code you merely suspect is unused; name it
   in the closing line instead.
@@ -142,7 +141,7 @@ still to do.
   need none. It is written after I have looked; see "Tests while iterating".
 - **Say how you know.** For the claim the work rests on ("it's fixed", "the cause is X", "nothing
   else calls it"), say whether you verified, inferred or guessed it. Use those words, not a
-  percentage. If one more command would settle it, run it first.
+  percentage. If one more command would settle it, run it first; else say what would.
 
 ## Work-management docs
 
@@ -222,7 +221,7 @@ only when I ask.
   are filed as follow-ups.
 - It touches no money, billing, auth, secrets or data migrations, and nothing that deletes data.
 - If it changes anything I will see on a screen, I have already looked and said it works.
-- I have not said to hold it.
+- I asked for work, not only how it stands, and I have not said to hold it.
 
 A production release or store submission is never covered by this rule; ask.
 
