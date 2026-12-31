@@ -53,6 +53,9 @@ still to do.
 
 ## Writing code
 
+- **Best-in-class UX/UI comes first.** Never trade away user experience, polish, or data safety
+  (such as dropping work across sign-up, refresh, or email verification) just to keep a change
+  frontend-only or slightly smaller. Recommend and build the option that feels seamless to the user.
 - **Map the change before you make it.** List every place it must reach: callers, tests,
   fixtures, config, exports. Then check what it could break: data it would destroy or expose,
   callers that stop working. That is the scope; features nobody asked for are not. Then finish
