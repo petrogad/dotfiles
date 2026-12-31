@@ -4,6 +4,10 @@ All notable changes to this dotfiles repo. Newest entries on top.
 
 Format: `YYYY-MM-DD — short description`. Group related changes under one date.
 
+## 2026-12-31
+
+- **New machines keep agent history for at least a year.** `make claude` sets `cleanupPeriodDays` to 365 in `~/.claude/settings.json` (Claude Code deletes transcripts after 30 days when it is unset) and leaves a longer value alone. New `make antigravity` target, run by `make osx` / `make linux`, sets `historySize` to -1 in `~/.gemini/antigravity-cli/settings.json` (when unset, `agy` trims prompt history to 2000 entries on exit). Codex has no history limit to set. New self-check `tests/agent-history.sh`.
+
 ## 2026-12-09
 
 - **Non-interactive zsh shells now load `env.d/*.zsh` and `PATH` via `~/.zshenv`.** Added stowed `universal/.config/zsh/zshenv` and a `make zshenv` target (matching `make zshrc` — leaves `~/.zshenv` machine-owned for installers and prepends `source ~/.config/zsh/zshenv`) so SSH commands, T3 Code services, and agent subshells automatically inherit `/opt/homebrew/bin`, `~/.local/bin`, `libpq`, `rust`, `android`, and `env.d/private.zsh` (`PGHOST`, `PGUSER`, `LAB_DOMAIN`, etc.). Added `typeset -U path PATH` in `zshrc` and `tests/zshenv.sh`.

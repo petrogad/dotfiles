@@ -1,4 +1,4 @@
-# Used by `make claude`. Merges this repo's hooks into ~/.claude/settings.json
+# Used by `make claude`. Merges this repo's settings into ~/.claude/settings.json
 # (the input) without touching anyone else's — codebase-memory's, a plugin's,
 # your own. Idempotent: our entries are recognised by their command paths,
 # removed, and re-added, so a re-run never duplicates and a dropped hook goes.
@@ -64,3 +64,6 @@ def add($event; $command): add($event; ""; $command);
 
 # The status line: folder, branch, model, and a context-window meter.
 | .statusLine = {type: "command", command: "bash \"$HOME/.claude/statusline-command.sh\""}
+
+# Keep transcripts for a year: unset, Claude Code deletes them after 30 days. A longer value stays.
+| .cleanupPeriodDays = ([.cleanupPeriodDays // 0, 365] | max)
