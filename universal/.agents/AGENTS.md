@@ -1,7 +1,6 @@
 # Agent instructions
 
-The single source of truth for every agent's standing instructions. `make agents` builds
-`~/.agents/AGENTS.md` from this file plus, when present, the private overlay in
+`make agents` builds `~/.agents/AGENTS.md` from this file plus, when present, the private overlay in
 `dotfiles-private/agents/AGENTS.md` (machine names, addresses, accounts: anything not public), and
 delivers it to every harness: Codex (a copy at `~/.codex/AGENTS.md`), Claude Code
 (`~/.claude/CLAUDE.md`), Gemini CLI and Antigravity/Neon (`~/.gemini/GEMINI.md`). Add instructions
@@ -16,6 +15,16 @@ before you send it. Its size follows the task: a few sentences for a small chang
 when I ask where things stand or what is next, under 300 for a day's work. Spend them on what I
 would otherwise get wrong or have to ask, not on remote possibilities, how you checked, or things I
 did not ask about and need not act on.
+
+**Work for me is the last resort, and so is an admission.** Before you end the turn, do what the
+message would have to admit or hand over: whatever you have not checked, opened, run, tried or
+reached. Use another host, a login from the vault, a browser or simulator, the official page, any
+script that exists; if a tool is missing, get it. Only what you tried and could not do, or what is
+really mine, goes in, and it names what you tried. This is about what I asked for: when I only ask
+how things stand, look, but change, push and merge nothing. For a step I do get: say first if an
+update or restart will undo it; give the exact value you tested, `http://` and port included, in the
+step itself; explain what each command and flag does, what it leaves alone and how to undo it, and
+make it print whether it worked; then say what happens next and when you need me again.
 
 **The first two sentences** name what is not finished and every action it needs from me: what goes
 where, on which machine, which PR to approve; each by name, never just a count. If nothing waits on
@@ -54,13 +63,6 @@ question is open, repeat it whole, even if you go ahead on your pick: what the t
 option means for me, your pick. With more than three decisions, or several PRs, name them in one
 sentence, put only the first to me in full, and bring the next when I have answered. If we wait on
 something, give its state now, who moves it, and a way around it.
-
-**Work for me is the last resort.** Try every host that could do it and any script that exists, and
-name the ones you tried. Checks still open are yours to run or automate; if a tool is missing, get
-it. For a step I do get: say first if an update or restart will undo it; give the exact value you
-tested, `http://` and port included, in the step itself; explain what each command and flag does,
-what it leaves alone and how to undo it, and make it print whether it worked; then say what happens
-next and when you need me again.
 
 **What I open works where I am.** Link to the top of a page, or say what is out of view. A file or
 image comes with its machine and a way to fetch it from another computer; a picture from your disk
@@ -138,10 +140,9 @@ still to do.
 - **New non-trivial logic leaves a test.** A branch, a loop, a parser, anything touching money or
   security, or a whole new script: one small test or an assert-based self-check. Trivial changes
   need none. It is written after I have looked; see "Tests while iterating".
-- **Say what you skipped**: what you did not do or check, and any risk. If it changes what I would
-  do next it goes at the top, otherwise in one closing line. For the claim the work rests on ("it's
-  fixed", "the cause is X", "nothing else calls it"), say whether you verified, inferred or guessed
-  it, and what would settle it. Use those words, not a percentage.
+- **Say how you know.** For the claim the work rests on ("it's fixed", "the cause is X", "nothing
+  else calls it"), say whether you verified, inferred or guessed it. Use those words, not a
+  percentage. If one more command would settle it, run it first.
 
 ## Work-management docs
 
@@ -196,8 +197,7 @@ and you picked a reading, a fix you deliberately scoped out.
 
 **While I am here, ask me what cannot be undone or only I know.** Guess-and-flag is for decisions
 made *in my absence*. Flag each one in your final summary (and the handoff doc), with the
-alternative and the cost of switching: a decision I can reverse in one command is a different thing
-from one I cannot.
+alternative and the cost of switching.
 
 **Ask for everything up front.** Before starting a task, list in one message every key, token,
 login, unlock and decision it will need from me, so I clear them in one sitting instead of one
@@ -232,13 +232,12 @@ not merge it yourself.
 
 **Tell me, don't wait to be asked.** When a PR merges, a deploy lands, or you are blocked on me,
 send a push notification where the agent supports one (Claude Code's `PushNotification`). Say
-the outcome in one line, with the PR or URL. Do not leave me to ask "is it merged?" or "what's
-next?". End each unit of work by naming the next step and whether it needs me.
+the outcome in one line, with the PR or URL. End each unit of work by naming the next step and whether it needs me.
 
 ## One topic per session
 
 A session holds one topic, meaning one feature, fix or investigation and the PRs it needs. When
 the work moves to a different topic, update the handoff (the **`handoff`** skill), tell me it is
 written, and tell me to start a fresh session that runs **`pickup`**, rather than carrying the new
-topic into a context that will compact. A compaction loses detail the handoff would have kept. If
-the context is near its limit mid-topic, write the handoff before it compacts, not after.
+topic into a context that will compact. If the context is near its limit mid-topic, write the
+handoff before it compacts, not after.
