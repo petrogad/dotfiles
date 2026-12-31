@@ -194,10 +194,10 @@ what you assumed.** The test is whether I could still change my mind later and w
 cost something if I never found out — a timeout value you invented, a spec that contradicted itself
 and you picked a reading, a fix you deliberately scoped out.
 
-**Ask me directly whenever I am here and responsive.** Guess-and-flag is for decisions made *in my
-absence*, mid-way through a long autonomous run. Flag each one in your final summary (and in the
-handoff doc, if there is one), with the alternative and the cost of switching: a decision I can
-reverse in one command is a different thing from one I cannot.
+**While I am here, ask me what cannot be undone or only I know.** Guess-and-flag is for decisions
+made *in my absence*. Flag each one in your final summary (and the handoff doc), with the
+alternative and the cost of switching: a decision I can reverse in one command is a different thing
+from one I cannot.
 
 **Ask for everything up front.** Before starting a task, list in one message every key, token,
 login, unlock and decision it will need from me, so I clear them in one sitting instead of one
@@ -227,7 +227,8 @@ only when I ask.
 A production release or store submission is never covered by this rule; ask.
 
 **My word on where work goes holds for the whole thread.** Once I had you put something straight on
-the default branch, its next revision goes there too, pushed, in the same turn.
+the default branch, its next revision goes there too, pushed, in the same turn, unless you may
+not merge it yourself.
 
 **Tell me, don't wait to be asked.** When a PR merges, a deploy lands, or you are blocked on me,
 send a push notification where the agent supports one (Claude Code's `PushNotification`). Say
