@@ -70,61 +70,53 @@ check "only the named dir synced" '[ -n "$(git -C "$HOME/agents" status --porcel
 check "missing dir logged" 'grep -q "nope is not a git repo" "$AGENT_SYNC_LOG"'
 check "later dir still synced" '[ -z "$(git -C "$HOME/agents" status --porcelain)" ]'
 
-# 5. Two local commits on a line the remote changed to the same end result: a rebase conflicts
-#    halfway, a merge does not.
+# 5. A sync updates the marker the stale-check hook reads. A conflict loses nothing, leaves nothing
+#    half-done, and lets the marker age.
 a="$HOME/agents" ok="$HOME/agents/.git/agent-sync-ok"
+old() { [ -n "$(find "$ok" -mmin +5)" ]; }
+pushed() { [ "$(git -C "$1" rev-parse HEAD)" = "$(git -C "$2" rev-parse main)" ]; }
+at() { echo "$2" > "$1/${3:-state.md}"; git -C "$1" add -A; git -C "$1" commit -qm "$2"; }
 git clone -q "$work/agents.git" "$work/other"
-remote() { git -C "$work/other" pull -q; echo "$1" > "$work/other/state.md"; git -C "$work/other" add -A; git -C "$work/other" commit -q -m "$1"; git -C "$work/other" push -q origin main; }
-remote start; "$sync" "$a"
-for v in half end; do echo $v > "$a/state.md"; git -C "$a" commit -qam $v; done
-remote end
+remote() { git -C "$work/other" pull -q; at "$work/other" "$1"; git -C "$work/other" push -q origin main; }
+remote start
 touch -t 202601010000 "$ok"
 "$sync" "$a"
-check "merged where a rebase conflicts" 'grep -q "merged origin/main" "$AGENT_SYNC_LOG" && [ "$(git -C "$a" rev-parse HEAD)" = "$(git -C "$work/agents.git" rev-parse main)" ]'
-check "a sync updates the marker" '[ -z "$(find "$ok" -mmin +5)" ]'
-
-# 6. A real conflict: nothing lost, nothing half-merged, and the marker keeps its age.
-echo mine > "$a/state.md"; git -C "$a" commit -qam mine
-remote theirs
+check "a sync updates the marker" '! old'
+at "$a" mine; remote theirs
 touch -t 202601010000 "$ok"
 "$sync" "$a"
-check "conflict leaves the local commit and a clean tree" '[ "$(cat "$a/state.md")" = mine ] && [ -z "$(git -C "$a" status --porcelain)" ] && [ ! -e "$a/.git/MERGE_HEAD" ]'
-check "the marker stays old" '[ -n "$(find "$ok" -mmin +5)" ]'
+check "conflict leaves the local commit and a clean tree" '[ "$(cat "$a/state.md")" = mine ] && [ -z "$(git -C "$a" status --porcelain)" ] && [ ! -d "$a/.git/rebase-merge" ]'
+check "the marker stays old" old
 
-# 7. That conflict resolved by hand but not pushed yet, then the remote takes its change back. A
-#    rebase would drop the merge, and extra.md with it, and put "mine" over the resolved text.
-git -C "$a" merge -q origin/main >/dev/null 2>&1 || true
-echo both > "$a/state.md"; echo x > "$a/extra.md"
-git -C "$a" add -A; git -C "$a" commit -qm resolved
-remote end
+# 6. That conflict merged by hand. A rebase would drop the merge, with extra.md and the resolved text.
+resolve() { git -C "$a" fetch -q; git -C "$a" merge -q origin/main >/dev/null 2>&1 || true; echo "$1" > "$a/extra.md"; at "$a" "$1"; }
+resolve both; remote start
 "$sync" "$a"
-check "a hand-made merge is kept" '[ "$(cat "$a/state.md")" = both ] && [ -e "$a/extra.md" ]'
+check "kept, not pushed, when the remote moved on" '[ "$(cat "$a/state.md")" = both ] && [ -e "$a/extra.md" ] && old && grep -q "merge again by hand" "$AGENT_SYNC_LOG"'
+resolve again
+"$sync" "$a"
+check "pushed when it holds the remote as it is now" 'pushed "$a" "$work/agents.git" && ! old'
 
-# 8. The script's own merge, when the push fails and the remote then goes back to an older text:
-#    the older local edits must not win over that newer decision.
-mkrepo "$work/c.git" "$work/c"
-at() { echo "$2" > "$1/doc.md"; git -C "$1" add -A; git -C "$1" commit -qm "$2"; }
-at "$work/c" draft; git -C "$work/c" push -q origin main
-git clone -q "$work/c.git" "$work/c2"
-at "$work/c" wip; at "$work/c" final
-at "$work/c2" final; git -C "$work/c2" push -q origin main
-printf '#!/bin/sh\nexit 1\n' > "$work/c.git/hooks/pre-receive"; chmod +x "$work/c.git/hooks/pre-receive"
-"$sync" "$work/c"
-check "merged, push refused" '[ -n "$(git -C "$work/c" rev-list -n1 --merges origin/main..HEAD)" ] && grep -q "c: push failed" "$AGENT_SYNC_LOG"'
-rm "$work/c.git/hooks/pre-receive"
-at "$work/c2" draft; git -C "$work/c2" push -q origin main
-"$sync" "$work/c"
-check "the newer remote text survives the next run" '[ "$(git -C "$work/c.git" show main:doc.md)" = draft ] && [ "$(git -C "$work/c" rev-parse HEAD)" = "$(git -C "$work/c.git" rev-parse main)" ]'
+# 7. A commit force-pushed away from the remote (a leaked file, say) is never pushed back.
+c="$work/c" bare="$work/c.git" c2="$work/c2"
+mkrepo "$bare" "$c"; at "$c" draft; git -C "$c" push -q origin main; git clone -q "$bare" "$c2"
+gone() { ! git -C "$bare" log --format=%s main | grep -q leaked; }
+leak() { git -C "$c2" fetch -q; git -C "$c2" reset -q --hard origin/main; "$@"; git -C "$c2" push -q origin main; "$sync" "$c"; git -C "$c2" reset -q --hard "$keep"; }
+branchleak() { git -C "$c2" checkout -q -b side; at "$c2" leaked side.md; git -C "$c2" checkout -q main; at "$c2" more more.md; git -C "$c2" merge -q --no-edit side; git -C "$c2" branch -qD side; }
+rewind() { git -C "$c2" push -q --force origin main; }
+keep="$(git -C "$c2" rev-parse HEAD)"
 
-# 9. A commit force-pushed away from the remote stays away, with and without newer work on both sides.
-drop() { git -C "$work/c2" fetch -q; git -C "$work/c2" reset -q --hard origin/main; at "$work/c2" leaked; git -C "$work/c2" push -q origin main; "$sync" "$work/c"
-  git -C "$work/c2" reset -q --hard HEAD~1; }
-drop; git -C "$work/c2" push -q --force origin main
-"$sync" "$work/c"
-check "a removed commit is not pushed back" '[ -z "$(git -C "$work/c.git" log --format=%s main | grep leaked)" ] && [ "$(git -C "$work/c" rev-parse HEAD)" = "$(git -C "$work/c.git" rev-parse main)" ]'
-drop; echo new > "$work/c2/new.md"; git -C "$work/c2" add -A; git -C "$work/c2" commit -qm new; git -C "$work/c2" push -q --force origin main
-echo mine > "$work/c/mine.md"
-"$sync" "$work/c"
-check "nor when both sides have newer work, which is kept" '[ -z "$(git -C "$work/c.git" log --format=%s main | grep leaked)" ] && git -C "$work/c.git" cat-file -e main:new.md && git -C "$work/c.git" cat-file -e main:mine.md'
+leak at "$c2" leaked; rewind; "$sync" "$c"
+check "removed commit" 'gone && pushed "$c" "$bare"'
+leak at "$c2" leaked; at "$c2" new new.md; keep="$(git -C "$c2" rev-parse HEAD)"; rewind; echo mine > "$c/mine.md"; "$sync" "$c"
+check "removed commit, newer work on both sides kept" 'gone && git -C "$bare" cat-file -e main:new.md && git -C "$bare" cat-file -e main:mine.md'
+keep="$(git -C "$bare" rev-parse main)"; leak branchleak; rewind; "$sync" "$c"
+check "removed merge" 'gone && pushed "$c" "$bare"'
+leak at "$c2" leaked; rewind; at "$c" edited; "$sync" "$c"
+check "removed commit that a local edit builds on: stops, keeps the edit" 'gone && [ "$(cat "$c/state.md")" = edited ]'
+git -C "$c" reset -q --hard "$keep"; "$sync" "$c"
+leak at "$c2" leaked; rewind
+git -C "$c" checkout -q -b side; at "$c" side side.md; git -C "$c" checkout -q main; at "$c" more more.md; git -C "$c" merge -q --no-edit side; "$sync" "$c"
+check "removed commit under a merge made here: stops, keeps the merge" 'gone && [ -e "$c/side.md" ] && [ -e "$c/more.md" ]'
 
 exit "$fail"
