@@ -19,7 +19,8 @@ LOG="${AGENT_SYNC_LOG:-$HOME/.local/state/agent-sync.log}"
 MAX_MB="${AGENT_SYNC_MAX_MB:-10}"
 
 # Nobody is there to answer a prompt, and a git that waits for one holds the lock for good.
-export GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="${GIT_SSH_COMMAND:-ssh -o BatchMode=yes -o ConnectTimeout=15}"
+# (ssh needs no setting: without a terminal it fails instead of asking.)
+export GIT_TERMINAL_PROMPT=0
 
 mkdir -p "$(dirname "$LOG")"
 log() { printf '%s agent-sync: %s\n' "$(date '+%Y-%m-%dT%H:%M:%S')" "$1" >>"$LOG"; }
@@ -80,12 +81,16 @@ sync_dir() {
     return 0
   fi
 
-  if ! git pull -q --rebase origin main >>"$LOG" 2>&1; then
+  # Rebase onto what was fetched, except over a merge commit that is not pushed yet: a rebase drops
+  # it, with whatever was resolved in it, and replays the older edits on top of newer ones.
+  if git merge-base --is-ancestor origin/main HEAD; then
+    :
+  elif [ -n "$(git rev-list -n1 --merges origin/main..HEAD)" ] || ! git rebase -q origin/main >>"$LOG" 2>&1; then
     git rebase --abort >/dev/null 2>&1 || true
-    # A rebase replays every small sync commit, and a halfway state can conflict where the end
-    # result does not. Compare the end results before giving up.
+    # A rebase also replays every small sync commit, and a halfway state can conflict where the
+    # end result does not. Compare the end results before giving up.
     if git merge -q --no-edit origin/main >>"$LOG" 2>&1; then
-      log "$dir: merged after a rebase conflict"
+      log "$dir: merged origin/main"
     else
       git merge --abort >/dev/null 2>&1 || true
       log "$dir: conflict — local commits kept, nothing syncs until someone merges origin/main"

@@ -5,7 +5,7 @@
 # written here stop reaching the other machines. Six hours is 24 missed runs.
 ok="$HOME/agents/.git/agent-sync-ok"
 if [ -n "$(find "$ok" -mmin +360 2>/dev/null)" ]; then
-  echo "stale-check: ~/agents has not synced since $(date -r "$ok" '+%Y-%m-%d %H:%M'). Handoffs and plans here may be old, and ones written here do not reach the other machines. Tell the user in one line in your first reply and offer to fix it; the reason is at the end of ~/.local/state/agent-sync.log"
+  echo "stale-check: ~/agents has not synced since $(date -r "$ok" '+%Y-%m-%d %H:%M'). Handoffs and plans here may be old, and ones written here do not reach the other machines. Tell the user in one line in your first reply and offer to fix it; the reason is at the end of ~/.local/state/agent-sync.log (a last line saying 'sync ok' means this machine only just woke up: say nothing)"
 fi
 
 # Instructions, skills and hooks only change here after `make update`, and nothing used to say when

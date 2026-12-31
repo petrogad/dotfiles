@@ -80,7 +80,7 @@ for v in half end; do echo $v > "$a/state.md"; git -C "$a" commit -qam $v; done
 remote end
 touch -t 202601010000 "$ok"
 "$sync" "$a"
-check "merged where a rebase conflicts" 'grep -q "merged after a rebase conflict" "$AGENT_SYNC_LOG" && [ "$(git -C "$a" rev-parse HEAD)" = "$(git -C "$work/agents.git" rev-parse main)" ]'
+check "merged where a rebase conflicts" 'grep -q "merged origin/main" "$AGENT_SYNC_LOG" && [ "$(git -C "$a" rev-parse HEAD)" = "$(git -C "$work/agents.git" rev-parse main)" ]'
 check "a sync updates the marker" '[ -z "$(find "$ok" -mmin +5)" ]'
 
 # 6. A real conflict: nothing lost, nothing half-merged, and the marker keeps its age.
@@ -90,5 +90,30 @@ touch -t 202601010000 "$ok"
 "$sync" "$a"
 check "conflict leaves the local commit and a clean tree" '[ "$(cat "$a/state.md")" = mine ] && [ -z "$(git -C "$a" status --porcelain)" ] && [ ! -e "$a/.git/MERGE_HEAD" ]'
 check "the marker stays old" '[ -n "$(find "$ok" -mmin +5)" ]'
+
+# 7. That conflict resolved by hand but not pushed yet, then the remote takes its change back. A
+#    rebase would drop the merge, and extra.md with it, and put "mine" over the resolved text.
+git -C "$a" merge -q origin/main >/dev/null 2>&1 || true
+echo both > "$a/state.md"; echo x > "$a/extra.md"
+git -C "$a" add -A; git -C "$a" commit -qm resolved
+remote end
+"$sync" "$a"
+check "a hand-made merge is kept" '[ "$(cat "$a/state.md")" = both ] && [ -e "$a/extra.md" ]'
+
+# 8. The script's own merge, when the push fails and the remote then goes back to an older text:
+#    the older local edits must not win over that newer decision.
+mkrepo "$work/c.git" "$work/c"
+at() { echo "$2" > "$1/doc.md"; git -C "$1" add -A; git -C "$1" commit -qm "$2"; }
+at "$work/c" draft; git -C "$work/c" push -q origin main
+git clone -q "$work/c.git" "$work/c2"
+at "$work/c" wip; at "$work/c" final
+at "$work/c2" final; git -C "$work/c2" push -q origin main
+printf '#!/bin/sh\nexit 1\n' > "$work/c.git/hooks/pre-receive"; chmod +x "$work/c.git/hooks/pre-receive"
+"$sync" "$work/c"
+check "merged, push refused" '[ -n "$(git -C "$work/c" rev-list -n1 --merges origin/main..HEAD)" ] && grep -q "c: push failed" "$AGENT_SYNC_LOG"'
+rm "$work/c.git/hooks/pre-receive"
+at "$work/c2" draft; git -C "$work/c2" push -q origin main
+"$sync" "$work/c"
+check "the newer remote text survives the next run" '[ "$(git -C "$work/c.git" show main:doc.md)" = draft ] && [ "$(git -C "$work/c" rev-parse HEAD)" = "$(git -C "$work/c.git" rev-parse main)" ]'
 
 exit "$fail"
