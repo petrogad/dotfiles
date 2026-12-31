@@ -232,7 +232,8 @@ not merge it yourself.
 
 **Tell me, don't wait to be asked.** When a PR merges, a deploy lands, or you are blocked on me,
 send a push notification where the agent supports one (Claude Code's `PushNotification`). Say
-the outcome in one line, with the PR or URL. End each unit of work by naming the next step and whether it needs me.
+the outcome in one line, with the PR or URL. End each unit of work by naming the next step and
+whether it needs me.
 
 ## One topic per session
 
